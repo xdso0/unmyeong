@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-11-30.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-11-30.2';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -374,7 +374,7 @@ const SPOUSE_LOOK={
 /* 태양·천동·탐랑은 웃는 눈으로(2026-11-30 적대 검토 E2): 표정 LoRA(활짝 웃음)가 눈을 25% 가늘게 해서 「크게 열린 눈」 과 그림이 어긋났다 */
 const SPOUSE_EYE_KO={자미:'살짝 또렷하게 열린 눈',천기:'가늘게 빠진 눈',태양:'웃으면 반달처럼 접히는 큰 눈',무곡:'살짝 가늘고 곧은 눈',
   천동:'웃을 때 둥글게 접히는 눈',염정:'조금 크게 뜬 눈',천부:'살짝 넉넉하게 열린 눈',태음:'살짝 가늘고 긴 눈',탐랑:'장난스럽게 휘어지는 눈',
-  거문:'조금 가늘게 뜬 눈',천상:'크지도 작지도 않은 단정한 눈',천량:'편안하게 살짝 열린 눈',칠살:'가늘고 날카롭게 빠진 눈',파군:'크게 뜬 눈'};
+  거문:'조금 가늘게 뜬 눈',천상:'크지도 작지도 않은 단정한 눈',천량:'편안하게 살짝 열린 눈',칠살:'크고 눈빛이 매서운 눈',파군:'크게 뜬 눈'};
 const SPOUSE_HAIR_KO={자미:'단정하게 넘긴 머리',천기:'가볍게 층을 낸 머리',태양:'이마를 시원하게 드러낸 머리',무곡:'짧고 단단한 커트',
   천동:'부드럽게 웨이브 진 머리',염정:'윤기 나는 검은 머리',천부:'단정한 클래식 컷',태음:'길고 차분한 생머리',탐랑:'감각 있게 연출한 곱슬 머리',
   거문:'깔끔하게 묶거나 넘긴 머리',천상:'단정히 정돈된 짧은 머리',천량:'자연스럽고 편안한 머리',칠살:'짧고 각진 머리',파군:'자유롭게 흐트러진 머리'};
@@ -432,6 +432,8 @@ function avoidShaOf(pr){
   try{const Z=ziwei(pr); if(!Z||Z.noTime||!Z.palByBranch) return null;
     const B=zwStarsAtPal(Z,'부부궁'), br=B.br, here={};
     for(const k in (Z.sha||{})) if(Z.sha[k]===br) here[k]=true;
+    /* 부부궁 탐랑(본좌)+화성·령성 = 火貪格·鈴貪格(횡발 길격) — 흉으로 읽지 않는다(2026-11-30 명리 검토 M7) */
+    if(!B.borrowed&&(B.stars||[]).includes('탐랑')){ delete here.화성; delete here.령성; }
     /* 차용궁(빈 부부궁)이면 빌려 온 주성에 붙은 화기도 본다 — 대궁을 빌릴 때 그 별의 사화도 같이 본다(적대 검토 Y5). 살성은 본궁 기준 */
     const SH=sihwaPalaces(pr), gi=SH&&SH.find(x=>x.화==='화기'&&(x.궁==='부부궁'||(B.borrowed&&(B.stars||[]).includes(x.별)))); if(gi) here.화기=gi.별;
     const k=AVOID_SHA_ORDER.find(x=>here[x]); return k?{별:k,on:(k==='화기'?here.화기:null)}:null;
@@ -1239,9 +1241,12 @@ function strengthWhy(pr){
   const helps=el=>(el===a||el===ins);
   const ryeong=p.mb>=0&&helps(BRANCH_EL[p.mb]);          // 득령: 계절이 나를 돕나
   const ji=p.db>=0&&helps(BRANCH_EL[p.db]);              // 득지: 발밑이 나를 돕나
+  /* ★통근(2026-11-30 명리 검토 M2): 본기는 내 편이 아니어도 일지 지장간에 비겁·인성이 있으면 뿌리가 있다(《滴天髓》 地支論).
+     신강도 점수는 그대로 두고 문장만 세 단계로 가른다 — 2,000명 중 31.5% 가 이 가운데 단계. */
+  const jiRoot=!ji&&p.db>=0&&(JIJANGGAN[p.db]||[]).some(x=>helps(STEM_EL[x]));
   const rest=[[p.ms,1],[p.hb,0],[p.yb,0],[p.hs,1],[p.ys,1]]
     .filter(x=>x[0]>=0).map(x=>helps(x[1]?STEM_EL[x[0]]:BRANCH_EL[x[0]]));
-  return {ryeong, ji, se:rest.filter(Boolean).length, seTotal:rest.length,
+  return {ryeong, ji, jiRoot, se:rest.filter(Boolean).length, seTotal:rest.length,
           mbEl:p.mb>=0?BRANCH_EL[p.mb]:null, dbEl:p.db>=0?BRANCH_EL[p.db]:null};
 }
 function strengthWhyHTML(pr){
@@ -1255,6 +1260,7 @@ function strengthWhyHTML(pr){
     : `<b>① 태어난 달은 내 편이 아니야</b>. 너는 <b>${season}</b>에 태어났는데, 그 계절 기운이 ${EL[a].name}인 너를 <b>받쳐 주지 않는</b> 쪽이야. 셋 중 제일 무거운 자리를 못 가진 거라, 타고난 체력으로 밀어붙이는 방식은 너한테 잘 안 맞아. 대신 <b>환경을 고르는 눈</b>이 좋아지는 결이지. 안 받쳐 주는 데서 살아 봤으니까.`;
   const j=w.ji
     ? `<b>② 발밑도 내 편</b>. 태어난 날 아래 글자, 그러니까 배우자 자리이기도 한 그 자리가 너를 <b>돕는</b> 쪽이야. 밖에서 흔들려도 돌아올 데가 있는 구조라, 위기에서 티가 나. 다들 무너질 때 너는 한 박자 늦게 무너지고 한 박자 빨리 일어나.`
+    : w.jiRoot ? `<b>② 발밑은 겉으로는 내 편이 아니지만 속에 뿌리가 있어</b>. 태어난 날 아래 글자, 그러니까 배우자 자리이기도 한 그 자리의 겉 기운은 너를 돕지 않는데, 그 안에 숨은 기운(지장간) 중에 ${EL[a].name}인 너를 받쳐 주는 게 있어. 가까운 관계가 겉으로는 부딪혀 보여도 밑바닥에서는 버팀목이 되는 구조야.`
     : `<b>② 발밑은 내 편이 아니야</b>. 태어난 날 아래 글자, 그러니까 배우자 자리이기도 한 그 자리가 너를 <b>돕지 않는</b> 쪽이야. 가장 가까운 자리가 내 편이 아니란 뜻이라, 밖에선 멀쩡한데 집·가까운 관계에서 유독 소모되는 패턴이 나오기 쉬워. 이건 성격 탓이 아니라 구조야. 알고 있으면 자책이 줄어.`;
   const e=seOk
     ? `<b>③ 나머지 글자도 내 편</b>. 나머지 글자 ${w.seTotal}개 중 <b>${w.se}개</b>가 네 편이야. 수적으로 밀리지 않는 구조라, 여러 일이 한꺼번에 몰려도 버티는 편이지.`
@@ -1291,7 +1297,7 @@ function strengthNow(pr){
     /* ★strong 이분법이라 중화가 약 쪽으로 떨어져 <원래 여린 편인데>를 들었다 (2026-08-26). */
     const strong=/신강|태강|극왕/.test(pr.sinLevel);
     const weakL=/신약|태약|극약/.test(pr.sinLevel);
-    return `<p class="body"><b>한 가지 더.</b> 신강신약은 평생 고정이 아니야. 10년마다 바뀌는 대운이 위아래로 흔들거든. 너는 지금 <b>${cur.age}~${cur.age+9}세 ${cur.gz} 대운</b>을 지나는 중이고, 이 기운은 ${EL[cur.el].name}${ira(EL[cur.el].name)} 너를 <b>${up?'더 세게 미는':'덜어내는'}</b> 쪽이야. ${up&&strong?'원래도 센데 대운까지 밀어 주는 구간이라, 이 10년은 밀어붙이는 힘이 최고치인 대신 <b>부딪힘도 최고치</b>야. 브레이크를 밖에 두지 말고 네 안에 하나 만들어 둬.':up&&!strong?'원래 여린 편인데 대운이 받쳐 주는 구간이라, 이 10년이 <b>평생에서 가장 해볼 만한 때</b>야. 평소보다 한 뼘 더 나가도 되는 시기지.':!strong&&!weakL?(up
+    return `<p class="body"><b>한 가지 더.</b> 신강신약은 평생 고정이 아니야. 10년마다 바뀌는 대운이 위아래로 흔들거든. 너는 지금 <b>${cur.age}~${cur.age+9}세(세는나이) ${cur.gz} 대운</b>을 지나는 중이고, 이 기운은 ${EL[cur.el].name}${ira(EL[cur.el].name)} 너를 <b>${up?'더 세게 미는':'덜어내는'}</b> 쪽이야. ${up&&strong?'원래도 센데 대운까지 밀어 주는 구간이라, 이 10년은 밀어붙이는 힘이 최고치인 대신 <b>부딪힘도 최고치</b>야. 브레이크를 밖에 두지 말고 네 안에 하나 만들어 둬.':up&&!strong?'원래 여린 편인데 대운이 받쳐 주는 구간이라, 이 10년이 <b>평생에서 가장 해볼 만한 때</b>야. 평소보다 한 뼘 더 나가도 되는 시기지.':!strong&&!weakL?(up
         ?'너는 <b>중화</b>에 가까운데 대운이 밀어 주는 구간이라, 이 10년은 <b>평소보다 한 단계 세게</b> 나가도 되는 시기야. 균형이 받쳐 주니 웬만해선 무리로 안 넘어가.'
         :'너는 <b>중화</b>에 가까운데 대운이 덜어내는 구간이라, 이 10년은 <b>확장보다 정리</b>가 맞아. 크게 흔들리진 않지만, 벌이는 것보다 벌인 걸 거두는 쪽이 남는 게 많아.')
       :!up&&strong?'원래 센 편인데 대운이 덜어내는 구간이라, 이 10년은 오히려 <b>균형이 맞는 시기</b>야. 힘이 빠진 게 아니라 과했던 게 정리되는 거니까 불안해할 필요 없어.':'원래도 여린 편인데 대운까지 덜어내는 구간이라, 이 10년은 <b>확장보다 지키기</b>가 맞아. 무리한 판을 벌이면 회복에 몇 년이 들어. 대신 이 시기에 다진 건 다음 10년에 그대로 쓰여.'}${(()=>{ /* ★여기서 말하는 '밀다/덜어내다'는 방향이고, 12장의 '순풍/역풍'은 이로움이다. 축이 달라서 같은 대운을 3장은 덜어낸다 하고 12장은 순풍이라 했다(실측 G). 대운 오행이 용신·희신이면 그걸 한 줄로 잇는다 (2026-08-26). */ try{ const _Y=yongsin(pr); if(cur.el===_Y.yong||cur.el===_Y.hee) return ` 참고로 <b>밀고 덜어내는 건 방향</b>이고 <b>이로운지는 별개</b>야. 이 ${EL[cur.el].name}${neun(EL[cur.el].name)} 네 <b>${JOSA(cur.el===_Y.yong?'용신':'희신','이라','라')}</b>, 방향이 어느 쪽이든 <b>흐름 자체는 네 편</b>이야. 시기별 운 흐름 장에서 이 구간을 <b>순풍</b>이라 부르는 게 그래서고.`; if(cur.el===_Y.gi) return ` 참고로 이 ${EL[cur.el].name}${neun(EL[cur.el].name)} 네 <b>기신</b>이기도 해서, 시기별 운 흐름 장에선 이 구간을 <b>역풍</b>으로 표시해. 방향과 이로움을 같이 보면 그림이 맞아떨어져.`; }catch(e){} return ''; })()}</p>`;
@@ -1299,6 +1305,32 @@ function strengthNow(pr){
 }
 const SIN_LEVELS=['극약','태약','신약','중화','신강','태강','극왕'];
 /* 억부 용신(신강·신약 원인별) + 중화는 가장 옅은 오행 보완 (유파에 따라 다를 수 있음) */
+/* ★전왕격·종격 후보(2026-11-30 명리 검토 M1 — 오너 「권장 방향」). 용신은 억부 그대로 두고 2장에 따르는 격의 관법을 고지만 한다.
+   전왕 후보: 극왕 + 관살이 천간·지지 본기에 없음(《滴天髓》 一行得氣·《子平眞詮》 曲直·炎上·稼穡·從革·潤下) → 따르면 비겁·인성이 길.
+   종격 후보: 극약 + 일간 밖 천간과 지장간까지 비겁·인성이 없음 → 가장 센 기운을 따른다(從財·從殺·從兒).
+   판정이 어려워 오진이 많다는 신중론이 있어 「후보」 로만 쓴다. 2,000명 실측 전왕 후보 1.25% · 종격 후보 0.1%. */
+function followCand(pr){
+  try{ const p=pr.p, a=pr.dayEl, lv=pr.sinLevel, gw=invKe(a), ins=invSheng(a);
+    const stems=[p.ys,p.ms,p.ds,p.hs].filter(x=>x>=0), brs=[p.yb,p.mb,p.db,p.hb].filter(x=>x>=0);
+    if(lv==='극왕' && !stems.some(x=>STEM_EL[x]===gw) && !brs.some(x=>BRANCH_EL[x]===gw)) return {kind:'전왕격', yong:a, hee:ins};
+    if(lv==='극약'){ const helps=el=>el===a||el===ins;
+      const out=[p.ys,p.ms,p.hs].filter(x=>x>=0).some(x=>helps(STEM_EL[x])) || brs.some(b=>(JIJANGGAN[b]||[]).some(x=>helps(STEM_EL[x])));
+      if(!out){ const ord=['목','화','토','금','수'].filter(e=>e!==a&&e!==ins).sort((x,y)=>(pr.counts[y]||0)-(pr.counts[x]||0)||['목','화','토','금','수'].indexOf(x)-['목','화','토','금','수'].indexOf(y));
+        return {kind:'종격', yong:ord[0], hee:invSheng(ord[0])===a?ord[1]:invSheng(ord[0])}; } }
+  }catch(e){}
+  return null;
+}
+/* 8·9장 머리 한 줄 — 따르는 격으로 읽으면 운명·피해 상대 오행이 뒤바뀌는 바로 그 자리(2026-11-30 명리 검토 2차 N1). 후보에게만 */
+function followLead(pr,role){
+  const F=followCand(pr); if(!F) return '';
+  return `<p class="body sub">이 장은 2장처럼 <b>억부</b> 기준으로 골랐어. 네 명식을 ${F.kind}${euro(F.kind)} 읽으면 ${role==='avoid'?'피해야 할':'잘 맞는'} 기운이 뒤바뀌어서, 그 관법에선 ${role==='avoid'?'이 장의 처방을 반대로':'이 장의 상대를 다르게'} 봐.</p>`;
+}
+function followNote(pr){
+  const F=followCand(pr);
+  const base=`<p class="body sub">이 리포트의 용신은 <b>억부</b>(넘치는 기운은 덜고 모자란 기운은 채우는 방식) 기준이야. 계절의 온도를 보는 조후 관법, 태어난 달의 구조를 보는 격국 관법으로 용신을 정하기도 해.</p>`;   /* 「격국으로」 는 자동 풀이 뒤에 「(…짜임새)으로」 가 돼 euro_scan 이 잡았다 */
+  if(!F) return base;
+  return base+`<p class="body sub">한 가지 더. 네 명식은 기운이 한쪽으로 크게 쏠려 있어서, 그 쏠림을 거스르지 않고 따르는 <b>${F.kind}</b>${euro(F.kind)} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 이 리포트는 억부로 풀었고, 따르는 격으로 볼지는 학파마다 판단이 갈려.</p>`;
+}
 function yongsin(pr){
   const a=pr.dayEl, lv=pr.sinLevel;
   const strong=['신강','태강','극왕'].includes(lv), weak=['극약','태약','신약'].includes(lv);
@@ -1476,8 +1508,8 @@ function ziwei(pr){
        — 세 관법(전월·후월·15일분할) 중 실무에서 가장 널리 쓰인다(大多採用).
          《斗數宣微·安身命例》 "十五日以前作正月看, 十五日以後作二月看".
          (후월법도 《紫微斗數全書·安身命例》라는 정통 근거가 있다 — 다수 관법이지 정답은 아니다)
-       — 분할법은 王亭之 = 中州派 계열인데, 이 앱은 이미 ZW_SIHWA 경(庚)년 사화에서
-         中州派(태음과·천동기)를 골랐다. 예전 동작(전월법)은 그것과 유파가 어긋났다.
+       — (정정 2026-11-30 명리 검토 M5) 예전엔 「ZW_SIHWA 가 中州派」 라 적었는데, 표(庚 太陽祿·武曲權·太陰科·天同忌,
+         戊 우필과, 壬 좌보과, 괴월 庚→丑未)는 통행 구결(전서 계열)로 보인다 — 中州派 여부는 출처 확인 전까지 근거로 안 쓴다.
      — 영향: 윤달생 3.0%(1950~2010 실측) 중 16일 이후 출생자의 명궁이 한 칸 움직인다.
        좌보·우필도 같은 lmonth 를 쓰므로 함께 움직인다.
      — 윤12월이면 lmonth 가 13이 되지만 쓰는 자리가 전부 12로 나머지 처리를 한다(1976·1994 확인). */
@@ -3178,7 +3210,7 @@ const SINSAL_AT={
           월:'일에서 날이 서. 추진력이자 마찰의 원인',
           일:'힘이 성격에 박혀 있어. 안 쓰면 안으로 향해',
           시:'후반부에 힘이 몰려. 늦게 강해지는 쪽'},
-  백호살:{연:'집안 쪽 급한 일이 초년에 있었을 자리',
+  백호살:{연:'집안 쪽에 급한 기운이 놓인 자리',
           월:'일이나 조직에서 갑작스러운 변수가 오는 쪽',
           일:'몸과 가까운 관계에서 급하게 커지는 결. 미리 점검하는 습관이 곧 방어',
           시:'후반부 건강과 자녀 쪽을 미리 챙겨 두는 게 이득'},
@@ -4603,7 +4635,7 @@ function yongFillLine(pr){
     const k = v<=0?'전무' : v<10?'희박' : v<25?'보통' : '넉넉';
     const ex=elemExtremes(pr);
     const tail = (ex.weak===yn)
-      ? ' 참고로 <b>다섯 기운 중 제일 옅은 칸이 곧 네 용신</b>이야. 제일 모자란 것과 제일 필요한 것이 같은 자리라, 이 장에서 짚는 것들이 특히 크게 작용해.'
+      ? ' 참고로 너는 기운이 고르게 잡힌 <b>중화</b>라, 여기서 말하는 용신은 <b>제일 옅은 칸을 채우는 보완 기운</b>이야. 중화는 원래 세기로 용신을 잡지 않고 계절·통관으로 보는 관법도 있어서, 이 장은 <b>모자란 칸을 채우는 쪽</b>으로 가볍게 읽어 줘.'
       : '';
     return `<p class="body"><b>지금 얼마나 갖고 있나.</b><b>지장간</b>까지 세면 네 용신 <b>${yn}</b>의 몫은 <b>${v}%</b> 정도야. ${YONG_FILL[k]}${tail}</p>`;
   }catch(e){ return ''; }
@@ -5718,6 +5750,7 @@ function renderMyDetail(pr){
         `<div class="yc" style="--c:${EL[Y.hee].hex}"><div class="yl">거들 것</div><div class="ycirc">${hj(Y.hee)}</div><div class="yel">${EL[Y.hee].name}</div><div class="yd">용신 다음으로 네 편</div></div>`+
         `<div class="yc" style="--c:${EL[Y.gi].hex}"><div class="yl">뺄 것</div><div class="ycirc">${hj(Y.gi)}</div><div class="yel">${EL[Y.gi].name}</div><div class="yd">피하면 좋은 기운</div></div>`+
         `</div>`;})()+
+      followNote(pr)+
       yongFillLine(pr)+
       sinYongStory(pr,true)+
       (()=>{try{const G=gyeokGuk(pr),g=G&&GYEOK_DESC[G.격];if(!g)return '';
@@ -5736,7 +5769,7 @@ function renderMyDetail(pr){
         else concl=`사주는 ${pr.sinLevel==='중화'?'균형(중화)':'중간 세기'}인데 명궁 ${ms} 별은 ${brStrong?'세게 빛나니까, <b>평소엔 한쪽으로 안 치우치다가도 결정적인 순간엔 강하게 밀어붙이는</b>':brWeak?'은은하니까, <b>무리해서 나서기보다 차분히 페이스를 지키는 게 맞는</b>':'무난하니까, <b>큰 기복 없이 안정적으로 가는</b>'} 사람이란 뜻이야.`;
         return `<div class="zwfuse" style="margin-top:11px"><span class="fh">🧩 자미두수로도 보면</span>여기서는 힘이 센지 여린지를 <b>내 자리에 앉은 별이 얼마나 밝은지</b>로 봐. 네 명궁 <b>${JOSA(ms,'은','는')}</b> ${tone}. <br><b>→ 결론:</b> ${concl}</div>`;})()+sinYongClose(pr)) +
     sec('✨','신살, 너만의 무늬',
-      `<p class="body">기운의 세기와 용신을 봤으니, 이번엔 글자들이 이루는 짝을 볼게. 사주 글자가 특정한 짝을 이루면 <b>별명 같은 태그</b>가 하나 붙어(신살이라고 불러). 게임으로 치면 태어날 때 딸려 온 특수 옵션이지. 옛날엔 길하다 흉하다로 점을 쳤지만, 여기서는 <b>성향의 무늬</b>로 읽어. 예컨대 어떤 태그는 사람을 끌어당기는 매력이 기본 장착이라는 뜻이고, 어떤 태그는 한자리보다 움직일 때 운이 도는 체질이라는 뜻이야. 흉하다는 말에 겁먹을 필요 없어. 어떤 무늬든 쓰는 법을 알면 무기가 되니까, 아래 카드들을 그 설명서로 읽어 줘. 참고로 신살이 많다고 특별하고 적다고 밋밋한 게 아니야. 무늬가 적은 사주는 그만큼 기본기가 담백하고 안정적이라는 뜻이니까, 개수에 연연하지 말고 각각의 무늬를 어떻게 쓰느냐만 봐 줘.</p>`+
+      `<p class="body">기운의 세기와 용신을 봤으니, 이번엔 글자들이 이루는 짝을 볼게. 사주 글자가 특정한 짝을 이루면 <b>별명 같은 태그</b>가 하나 붙어(신살이라고 불러). 다만 신살은 흔해서, 열에 넷 정도는 이런 표식을 한두 개씩 갖고 있어. 남다른 표시라기보다 <b>결을 읽는 실마리</b>로 봐 줘. 게임으로 치면 태어날 때 딸려 온 특수 옵션이지. 옛날엔 길하다 흉하다로 점을 쳤지만, 여기서는 <b>성향의 무늬</b>로 읽어. 예컨대 어떤 태그는 사람을 끌어당기는 매력이 기본 장착이라는 뜻이고, 어떤 태그는 한자리보다 움직일 때 운이 도는 체질이라는 뜻이야. 흉하다는 말에 겁먹을 필요 없어. 어떤 무늬든 쓰는 법을 알면 무기가 되니까, 아래 카드들을 그 설명서로 읽어 줘. 참고로 신살이 많다고 특별하고 적다고 밋밋한 게 아니야. 무늬가 적은 사주는 그만큼 기본기가 담백하고 안정적이라는 뜻이니까, 개수에 연연하지 말고 각각의 무늬를 어떻게 쓰느냐만 봐 줘.</p>`+
       renderSinsal(pr)+
       (()=>{const Zn=ziwei(pr); if(!Zn||Zn.noTime||!Zn.sihwa.length) return '';
         const meaning=['💰 화록, 애써 안 해도 자연히 풀리고 들어오는 복','👑 화권, 힘·주도권·추진력이 실리는 자리','📜 화과, 명예·시험·평판이 받쳐 주는 자리',`⚠️ 화기, 딱 하나 조심할 자리(${SIHWA_TIP.화기})`];
@@ -5802,7 +5835,7 @@ function renderMyDetail(pr){
           + `</p>`;
       }catch(e){ return ''; } })()+
       `<div class="info-grid">${luckGrid.map(([l,v])=>`<div class="info-card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>`+gaeunStory(pr)+joheuNote(pr)+`<p class="body sub" style="margin:10px 0 0">여기 색·방위·숫자는 <b>평생 쓰는 네 기본값</b>이야. 해마다 바뀌는 이사·공사 방위(대장군방·삼살방)는 뒤에 나올 <b>‘실전 활용’</b> 장에서 더할게.</p>`) +
-    sec('🔭','자미두수 명반과 12궁, 인생의 열두 무대', renderZiwei(pr)+`<p class="body sub" style="margin-top:8px">위 <b>사주 명식</b>(${GLOSS_KO['명식']}) ${noTime?'여섯':'여덟'} 글자가 ‘타고난 기운의 밀도’라면, 이 <b>명반</b>(${GLOSS_KO['명반']})은 ‘인생 무대의 배치도’야. ${(function(){try{const _Z=ziwei(pr);const _base=(_Z&&!_Z.noTime)?'아래 모든 풀이는 이 <b>둘을 합쳐서</b> 나온 결과야.':'태어난 시간을 몰라서 <b>명반은 못 그렸어</b>. 아래 풀이는 <b>시주를 뺀 사주 여섯 글자만으로</b> 낸 결과야.';const _leap=(_Z&&_Z.L&&_Z.L.leap)?' 그리고 너는 <b>윤달</b>에 태어났어. 윤달은 앞 달로 볼지 다음 달로 볼지 관법이 갈리는데, 이 앱은 <b>15일 분할법</b>—15일까지는 앞 달, 16일부터는 다음 달—을 써. 그래서 다른 데서 본 명반과 다를 수 있어.':'';return _base+_leap;}catch(e){return '';}})()}</p>`+ziweiStory(pr)+zwAllPalaces(pr)) +
+    sec('🔭','자미두수 명반과 12궁, 인생의 열두 무대', renderZiwei(pr)+`<p class="body sub" style="margin-top:6px">경·무·임년 사화와 천괴·천월, 윤달생의 명궁 잡는 법은 유파마다 조금씩 달라. 이 앱은 가장 널리 쓰이는 통행 기준을 썼어.</p>`+`<p class="body sub" style="margin-top:8px">위 <b>사주 명식</b>(${GLOSS_KO['명식']}) ${noTime?'여섯':'여덟'} 글자가 ‘타고난 기운의 밀도’라면, 이 <b>명반</b>(${GLOSS_KO['명반']})은 ‘인생 무대의 배치도’야. ${(function(){try{const _Z=ziwei(pr);const _base=(_Z&&!_Z.noTime)?'아래 모든 풀이는 이 <b>둘을 합쳐서</b> 나온 결과야.':'태어난 시간을 몰라서 <b>명반은 못 그렸어</b>. 아래 풀이는 <b>시주를 뺀 사주 여섯 글자만으로</b> 낸 결과야.';const _leap=(_Z&&_Z.L&&_Z.L.leap)?' 그리고 너는 <b>윤달</b>에 태어났어. 윤달은 앞 달로 볼지 다음 달로 볼지 관법이 갈리는데, 이 앱은 <b>15일 분할법</b>—15일까지는 앞 달, 16일부터는 다음 달—을 써. 그래서 다른 데서 본 명반과 다를 수 있어.':'';return _base+_leap;}catch(e){return '';}})()}</p>`+ziweiStory(pr)+zwAllPalaces(pr)) +
     sec('🧭','나는 어떤 사람일까, 겉부터 속까지', describePerson(pr)+selfVsChart(pr)+personaBody+personLayers(pr)) +   /* 9차 #6: 「세 겹」 정리는 장 끝 */
     loveSec +
     queerSec +
@@ -6428,7 +6461,7 @@ function partnerBirthHint(pr,partnerBr){
     const target=pr.y-(gapY<=12-gapY?gapY:-(12-gapY));
     let pick=ys[0], best=1e9;
     ys.forEach(y=>{const dd=Math.abs(y-target); if(dd<best){best=dd; pick=y;}});
-    return `<br><span style="color:var(--muted)">현실적으로 짚으면 <b>${pick}년생</b>(${ani}띠)이고, 그중에서도 <b>${mr}</b>에 태어난 사람이 제일 잘 붙어. 월은 절기 기준이라 월초 며칠은 앞뒤로 걸칠 수 있어</span></span>`;
+    return `<br><span style="color:var(--muted)">예를 들면 <b>${pick}년생</b>(${ani}띠)처럼 이 띠에 태어난 사람과 결이 잘 맞는 쪽이야. 원국만으로 상대의 출생 연도를 정할 수는 없어서, 띠로 보는 궁합의 예시로만 읽어 줘</span></span>`;   /* ★출생 월 지목은 뺐다(2026-11-30 명리 검토 M3 — 배우자 출생 연·월을 특정하는 정법 없음). mr 은 안 쓴다 */
   }catch(e){return '';}
 }
 function ageGapText(pr,partnerBr){
@@ -6637,7 +6670,7 @@ function fateHTML(pr){
   if(Zf && !Zf.noTime){ const sp=zwStarsAtPal(Zf,'부부궁');
     if(sp.stars.length){ const names=sp.stars.join('·'); const tags=[...new Set(sp.stars.flatMap(s=>ZW_STAR[s].tags))].slice(0,3); zwTags=tags; zwSt1=sp.stars[0]; FS=FATE_STAR[zwSt1]||null;
       zwLine=`<b>${names}</b>${sp.borrowed?' (차용)':''} 자리, 무의식적으로 <b>${tags.join('·')}</b> 결의 사람한테 끌려`;
-      zwFused=`<div class="mc-section">🧩 사주 × 자미두수, 한 사람으로 겹쳐 보기</div><p class="body sub"><b>사주</b>는 네 균형에 가장 필요한 <b>${EL[fe].name}의 기운(${feSip})</b>을 지닌 사람을, <b>자미두수 부부궁</b>은 <b>${names}</b>의 ‘${tags.join('·')}’ 기질을 지닌 사람을 가리켜. → 둘이 겹치는 단 한 사람, <b>${EL[fe].kw.join('·')}의 결에 ${tags[0]}까지 갖춘</b> 상대가 ‘마음이 놓이는 채워짐’이랑 ‘끌림’을 동시에 주는 네 운명이야.</p>`;
+      zwFused=`<div class="mc-section">🧩 사주 × 자미두수, 한 사람으로 겹쳐 보기</div><p class="body sub"><b>사주</b>는 네 균형에 가장 필요한 <b>${EL[fe].name}의 기운(${feSip})</b>을 지닌 사람을, <b>자미두수 부부궁</b>은 <b>${names}</b>의 ‘${tags.join('·')}’ 기질을 지닌 사람을 가리켜. → 둘이 겹치는 쪽, <b>${EL[fe].kw.join('·')}의 결에 ${tags[0]}까지 갖춘</b> 상대가 ‘마음이 놓이는 채워짐’이랑 ‘끌림’을 함께 줄 가능성이 커.</p>`;
     }
   }
   /* 신살 기반 만남 경로 — 같은 용신이어도 사람마다 신살이 달라 답이 갈라짐(개인화 축 추가, 오너 섹션 검증 지시 2026-07-15) */
@@ -6671,7 +6704,7 @@ function fateHTML(pr){
     ...(ageNow(pr)>=19?[["체형·인상", X.height]]:[]),
     ["첫인상·분위기", P.vibe+(FS?` ${FS.vibe}. 그게 네 부부궁이 새겨 둔 끌림 코드야.`:'')],
     ...((()=>{const sp=spouseStarOf(pr);return (sp&&SPOUSE_HAIR_KO[sp]&&partnerShown(pr,'fate'))?[["머리 모양", `<b>${SPOUSE_HAIR_KO[sp]}</b>. 네 부부궁(${sp})의 결을 머리 모양으로 옮긴 거야`]]:[];})()),
-    ...((()=>{const sp=spouseStarOf(pr);return (FACE_STAGE_ON&&sp&&SPOUSE_EYE_KO[sp]&&partnerShown(pr,'fate'))?[["눈매", `<b>${SPOUSE_EYE_KO[sp]}</b>. 네 부부궁(${sp})이 그리는 눈매야`]]:[];})()),
+    ...((()=>{const sp=spouseStarOf(pr);return (FACE_STAGE_ON&&sp&&SPOUSE_EYE_KO[sp]&&partnerShown(pr,'fate'))?[["눈매", `<b>${SPOUSE_EYE_KO[sp]}</b>. 네 부부궁(${sp})의 결을 눈매로 옮긴 거야`]]:[];})()),
     ["직업·관심사", P.job],
     ...((()=>{const J=johu(pr);return J?[["계절이 정한 내 온도", `너는 ${J.season}에 난 사람이라 ${J.bias} 결이 바탕이야. ${J.need===fe?`그래서 <b>${EL[J.need].name}</b> 기운을 지닌 상대가 옆에 오면 ${J.level==='부족'?'비어 있던 온도가 채워져서 유난히 편해져':'이미 갖춘 걸 더 단단하게 받쳐 줘'}`:`용신 <b>${EL[fe].name}</b>의 상대에게 <b>${EL[J.need].name}</b>의 온기까지 곁들여 있으면 ${J.level==='부족'?'비어 있던 온도까지 채워져서 유난히 편해져':'이미 갖춘 걸 더 단단하게 받쳐 줘'}`}`]]:[];})()),
     ["나의 오행 균형", `네 사주는 <b>${ext.strong}(${ext.strongV}%)</b> 기운이 가장 세고 <b>${ext.weak}(${ext.weakV}%)</b> 기운이 가장 옅어. ${ext.weak===EL[fe].name.charAt(0)?`제일 옅은 기운이 곧 네 용신이라, <b>${EL[fe].name}</b>${eul(EL[fe].name.charAt(0))} 지닌 상대가 옆에 오면 빈 곳이 그대로 메워져`:`옆에 와야 할 건 제일 옅은 칸이 아니라 네 <b>${EL[fe].name}(용신)</b>${eul(EL[fe].name.charAt(0))} 지닌 사람이야(둘이 왜 갈리는지는 ${CHREF('개운 가이드','개운')}에서 짚었어). 그 사람이 옆에 올 때 이 치우침이 풀려`}`],
@@ -6679,12 +6712,12 @@ function fateHTML(pr){
     /* 장소=신궁(12)·상황=격국(10)으로 재분기(오너 지시 2026-07-20 6단계). 상대의 오행 장소는 참고로 함께 표기.
        축이 없으면(시간미상 등) 기존 오행 서술로 폴백. */
     ["어디서 (장소)", (()=>{const bp=bodyPalace(pr);const t=bp&&FATE_PLACE_BODY[bp];
-      return t?`${t}<br><span style="color:var(--muted)">네 인생의 무게가 <b>${bp}</b>에 실려 있어서, 실제로 시간을 많이 쓰는 그 자리에서 만나게 돼. 아래 다른 칸에 장소 이름이 더 나와도 <b>만나는 자리는 이 한 칸</b>으로 읽어.</span>`:P.places.map(x=>'· '+x).join('<br>');})()],
+      return t?`${t}<br><span style="color:var(--muted)">네 인생의 무게가 <b>${bp}</b>에 실려 있어서, 실제로 시간을 많이 쓰는 그 자리에서 인연이 닿을 가능성이 커. 아래 다른 칸에 장소 이름이 더 나와도 <b>가장 무게가 실린 자리는 이 한 칸</b>으로 읽어.</span>`:P.places.map(x=>'· '+x).join('<br>');})()],
     /* 근거는 격국으로 말하면서 예시는 상대 오행(REL_CONTEXT[fe]) 표에서 뽑아, 같은 칸 안에서
        반대되는 안내가 나갔다(K 편관격: 「위기·마감을 같이 넘기며 가까워져」 + 「예: 지인 소개·단골 가게」).
        격이 잡히면 격만 말하고, 격이 없을 때만 오행 예시로 떨어진다. */
     ["어떤 상황", (()=>{const G=gyeokGuk(pr);const t=G&&FATE_SITU_GYEOK[G.격];
-      return t?`${t}<br><span style="color:var(--muted)">네 <b>${G.격}</b> 구조가 인연이 붙는 상황을 정해.</span>`:`${P.situation}<br><span style="color:var(--muted)">예: ${REL_CONTEXT[fe]}</span>`;})()],
+      return t?`${t}<br><span style="color:var(--muted)">네 <b>${G.격}</b> 구조가 즐겨 쓰는 장면이라, 인연도 그런 상황에서 붙기 쉬워.</span>`:`${P.situation}<br><span style="color:var(--muted)">예: ${REL_CONTEXT[fe]}</span>`;})()],
     ...(dwFate?[["만남 무대", `지금 너는 <b>${JOSA(dwFate,'이','가')}</b> 크게 움직이는 10년 위에 있어서, 이 시기의 인연은 그 자리에서 얽히기 쉬워`]]:[]),
     /* 「별자리로」 줄은 지웠다(오너 2026-11-19 「8장에서 별자리 후보 삭제」) — 계절 기준 후보가 궁합의 서양 4원소와 반대로 읽혔다 */
     ...(triAnimals.length?[["띠 궁합", `너는 <b>${pr.animal}띠</b>라 삼합을 이루는 <b>${triAnimals.join('·')}띠</b> 상대와 유난히 편하게 흘러가${(()=>{const y=(typeof YUKMAP!=='undefined'&&YUKMAP[pr.p.db]!=null)?BRANCH_ANIMAL[YUKMAP[pr.p.db]]:null; return y? `. 다만 이건 <b>네 띠(태어난 해)</b> 기준이라 <b>지내기 편한</b> 쪽이고, 위에서 짚은 <b>${y}띠</b>는 <b>배우자궁(태어난 날)</b> 기준이라 <b>깊이 붙는</b> 쪽이야. 답이 둘로 갈리는 게 아니라 <b>보는 자리가 다른 것</b>` : ''; })()}`]]:[]),
@@ -6703,7 +6736,7 @@ function fateHTML(pr){
   const _def = Math.max(0, 22 - ((pr.pct&&pr.pct[fe])||0));             // 용신 오행 결핍도 0~22
   const prob = Math.round(Math.max(45, Math.min(95, 55 + _imb*0.7 + _def*0.8)));
   const ae=avoidElement(pr), Lf=LUCKY[fe];
-  return `<div class="hero-card fate"><div class="hero-img">${personaImg(fe,'fate',pr,(function(){try{const _p=fatePick(pr);/* ★본문이 쓰는 해를 그대로 넘긴다 (2026-08-31). null 로 두면 partnerAgeWord 가 fateYearScores 로 다른 해를 골라 본문과 나이가 갈렸다(실측 23세 vs 40세). */return _p?(_p.past?_p.past.y:(_p.win?_p.win.y:null)):null;}catch(e){return null;}})())}</div><div class="hero-ov"><div class="role good">♥ 운명의 상대</div><h3 class="mc-title">${EL[fe].name}의 기운을 지닌 사람</h3><div class="prob-badge">💞 인연 신호 <b>${prob}%</b></div>${lookLineKo(pr,fe,'fate')}<div class="body sub" style="font-size:12px;color:var(--muted);margin-top:2px">※ 미래 예측이 아니라 <b>사주 궁합의 세기</b>를 눈금으로 나타낸 값이야</div></div></div><p class="mc-desc">${desc}</p><div class="mc-section">💘 어떻게 만나게 될까</div><p class="body">${scenario}</p>
+  return followLead(pr,'fate')+`<div class="hero-card fate"><div class="hero-img">${personaImg(fe,'fate',pr,(function(){try{const _p=fatePick(pr);/* ★본문이 쓰는 해를 그대로 넘긴다 (2026-08-31). null 로 두면 partnerAgeWord 가 fateYearScores 로 다른 해를 골라 본문과 나이가 갈렸다(실측 23세 vs 40세). */return _p?(_p.past?_p.past.y:(_p.win?_p.win.y:null)):null;}catch(e){return null;}})())}</div><div class="hero-ov"><div class="role good">♥ 운명의 상대</div><h3 class="mc-title">${EL[fe].name}의 기운을 지닌 사람</h3><div class="prob-badge">💞 인연 신호 <b>${prob}%</b></div>${lookLineKo(pr,fe,'fate')}<div class="body sub" style="font-size:12px;color:var(--muted);margin-top:2px">※ 미래 예측이 아니라 <b>사주 궁합의 세기</b>를 눈금으로 나타낸 값이야</div></div></div><p class="mc-desc">${desc}</p><div class="mc-section">💘 어떻게 만나게 될까</div><p class="body">${scenario}</p>
      ${(function(){try{if(ageNow(pr)<19) return ''; const _p=fatePick(pr); if(!_p) return '';const _ns=fateNearStrong(pr); if(!_ns) return '';const _m=_p.past?_p.past:_p.win;const _same=(_m.y===_ns.y);if(_same) return '';   /* 9차 #7 */const _nA=_ns.y-pr.y+1, _mA=_m.y-pr.y+1;const _note=_same?`\uc774\uac74 \ub2e4\ub978 \uc0ac\ub78c\uc774 \uc544\ub2c8\uc57c. \ub124 \uacbd\uc6b0\uc5d4 <b>\uac00\uc7a5 \uc13c \ucc3d\uc774 \uace7 \uac00\uc7a5 \uac00\uae4c\uc6b4 \ucc3d</b>\uc774\ub77c \uac19\uc740 \uc0ac\ub78c\u00b7\uac19\uc740 \uc2dc\uc810\uc774\uc57c. \uae30\ub2e4\ub9b4 \uac83 \uc5c6\uc774 \uc9c0\uae08 \uacb0\uc744 \ub9de\ucd94\uba74 \ub3fc.`:(_p.past?`\uc704\ub294 <b>\uac00\uc7a5 \uc14c\ub358 \ucc3d</b>(${_m.y}\ub144 \u00b7 ${_mA}\uc138) \ubb34\ub835\uc758 \uacb0\uc774\uace0, \uc774\uac74 <b>\uc55e\uc73c\ub85c \uac00\uc7a5 \uac00\uae4c\uc6b4 \uac15\ud55c \ucc3d</b>\uc758 \uacb0\uc774\uc57c. \ub2e4\ub978 \uc0ac\ub78c \ub458\uc774 \uc544\ub2c8\ub77c <b>\uac19\uc740 \uacb0\uc744 \ub9cc\ub0a0 \ub450 \uc2dc\uc810</b>\uc774\ub77c\uace0 \ubcf4\uba74 \ub3fc.`:`\uc704\ub294 <b>\uac00\uc7a5 \uc13c \ucc3d</b>(${_m.y}\ub144 \u00b7 ${_mA}\uc138)\uc778\ub370 \uc880 \uba40\uc5b4. \uc774\uac74 <b>\uadf8\uc5d0 \ubc84\uae08\uac00\uba74\uc11c \uac00\uc7a5 \ube68\ub9ac \uc624\ub294 \ucc3d</b>\uc774\uc57c. \ub458 \ub2e4 \uac19\uc740 \uacb0\uc758 \uc0ac\ub78c\uc774\uc57c.`);return `<details class="fate-more" style="margin-top:14px" ontoggle="fateLazyOpen(this)"><summary style="cursor:pointer;font-weight:800;color:var(--violet);padding:11px 4px;min-height:44px;display:flex;align-items:center;gap:7px;flex-wrap:wrap">⏳ 가장 가까운 강한 인연도 보기<span style="font-weight:600;font-size:12px;color:var(--muted)">${_ns.y}년 · 네 ${_nA}세 무렵</span></summary><div class="hero-card fate" style="margin-top:8px"><div class="hero-img">${personaImg(fe,'fate',pr,_ns.y,true)}</div><div class="hero-ov"><div class="role good">⏳ 가장 가까운 강한 인연</div><h3 class="mc-title">${_ns.y}년 · 네 ${_nA}세 무렵</h3><p class="body sub" style="margin-top:6px">${_note}</p></div></div></details>`;}catch(e){return '';}})()}${fatePassedNote(pr)}
      ${meetRadius(pr)}
      <div class="mc-section">한눈에 보기</div>
@@ -6801,7 +6834,7 @@ function avoidHTML(pr){
   const _imb2 = Math.abs((pr.sinPct!=null?pr.sinPct:50) - 50);
   const _exc2 = Math.max(0, ((pr.pct&&pr.pct[_ae2])||0) - 12);
   const risk = Math.round(Math.max(40, Math.min(92, 50 + _imb2*0.7 + _exc2*0.9)));
-  return `<div class="hero-card avoid"><div class="hero-img">${personaImg(ae,'avoid',pr,(function(){try{return (typeof avoidYear==='function')?avoidYear(pr):null;}catch(e){return null;}})())}</div><div class="hero-ov"><div class="role bad">⚠ 피해야 할 상대</div><h3 class="mc-title">${EL[ae].name}의 기운이 강한 사람</h3><div class="prob-badge">⚠ 소모 신호 <b>${risk}%</b></div>${lookLineKo(pr,ae,'avoid')}<div class="body sub" style="font-size:12px;color:var(--muted);margin-top:2px">※ 특정인 예언이 아니라 <b>기운 상성</b>을 눈금으로 나타낸 값이야</div></div></div><div class="mc-zodtags" style="margin-top:14px">${zs.map(n=>`<span class="tag rose">${n} ${ZODIAC[n].sym}</span>`).join('')}</div><p class="mc-desc">${desc}</p><div class="mc-section">⚠ 어떻게 엮이게 될까</div><p class="body">${scenario}</p><div class="mc-section">관계 들여다보기</div>
+  return followLead(pr,'avoid')+`<div class="hero-card avoid"><div class="hero-img">${personaImg(ae,'avoid',pr,(function(){try{return (typeof avoidYear==='function')?avoidYear(pr):null;}catch(e){return null;}})())}</div><div class="hero-ov"><div class="role bad">⚠ 피해야 할 상대</div><h3 class="mc-title">${EL[ae].name}의 기운이 강한 사람</h3><div class="prob-badge">⚠ 소모 신호 <b>${risk}%</b></div>${lookLineKo(pr,ae,'avoid')}<div class="body sub" style="font-size:12px;color:var(--muted);margin-top:2px">※ 특정인 예언이 아니라 <b>기운 상성</b>을 눈금으로 나타낸 값이야</div></div></div><div class="mc-zodtags" style="margin-top:14px">${zs.map(n=>`<span class="tag rose">${n} ${ZODIAC[n].sym}</span>`).join('')}</div><p class="mc-desc">${desc}</p><div class="mc-section">⚠ 어떻게 엮이게 될까</div><p class="body">${scenario}</p><div class="mc-section">관계 들여다보기</div>
      ${(()=>{const S=kvSplit(kv,AVOID_ME_KEYS,AVOID_ME_DROP,'왜 이 사람한테 소모되나, 네 쪽 이유');return `<div class="kv">${S.table}</div>${S.why}`;})()}
      ${(()=>{const _s=(typeof sinsalList==='function')?sinsalList(pr):[];const k=_s.filter(x=>AVOID_SIN[x]).slice(0,2); if(!k.length) return '';return `<p class="body"><b>네 표식이 이 관계에서 어떻게 작용하나.</b> ${k.map(x=>AVOID_SIN[x]).join(' ')} 이건 상대를 감별하는 장치가 아니라 전통 분류라, 실제로 겪은 일과 견줘 봐. 겪은 일이 다르면 그쪽이 맞고, 이 표식은 참고로만 남겨.</p>`;})()}
      ${zwAvoidFused}
