@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-11-28.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-11-30.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -371,8 +371,9 @@ const SPOUSE_LOOK={
 /* ★상대 눈매 = 부부궁 주성(2026-11-26, 오너 「사주·자미두수에서 보통 어떻게 특정하나」). 전엔 상대 띠였는데 근거가 없었다(치비 부품 표를 빌려 옴).
    생김새는 자미두수 부부궁 주성으로 읽는다. 그림엔 얼굴 단계의 눈 크기 조절(tools/face_stage.EYE, 같은 주성·같은 방향)로만 실린다 —
    그래서 이 줄은 <크기·모양>만 말한다. 인상 낱말은 🖼 줄(SPOUSE_LOOK_KO)에 있다(적대 검토 Y7: 태음·칠살이 두 줄에 글자까지 겹쳤다). */
-const SPOUSE_EYE_KO={자미:'살짝 또렷하게 열린 눈',천기:'가늘게 빠진 눈',태양:'크게 열린 눈',무곡:'살짝 가늘고 곧은 눈',
-  천동:'동그랗게 열린 눈',염정:'조금 크게 뜬 눈',천부:'살짝 넉넉하게 열린 눈',태음:'살짝 가늘고 긴 눈',탐랑:'크고 동그란 눈',
+/* 태양·천동·탐랑은 웃는 눈으로(2026-11-30 적대 검토 E2): 표정 LoRA(활짝 웃음)가 눈을 25% 가늘게 해서 「크게 열린 눈」 과 그림이 어긋났다 */
+const SPOUSE_EYE_KO={자미:'살짝 또렷하게 열린 눈',천기:'가늘게 빠진 눈',태양:'웃으면 반달처럼 접히는 큰 눈',무곡:'살짝 가늘고 곧은 눈',
+  천동:'웃을 때 둥글게 접히는 눈',염정:'조금 크게 뜬 눈',천부:'살짝 넉넉하게 열린 눈',태음:'살짝 가늘고 긴 눈',탐랑:'장난스럽게 휘어지는 눈',
   거문:'조금 가늘게 뜬 눈',천상:'크지도 작지도 않은 단정한 눈',천량:'편안하게 살짝 열린 눈',칠살:'가늘고 날카롭게 빠진 눈',파군:'크게 뜬 눈'};
 const SPOUSE_HAIR_KO={자미:'단정하게 넘긴 머리',천기:'가볍게 층을 낸 머리',태양:'이마를 시원하게 드러낸 머리',무곡:'짧고 단단한 커트',
   천동:'부드럽게 웨이브 진 머리',염정:'윤기 나는 검은 머리',천부:'단정한 클래식 컷',태음:'길고 차분한 생머리',탐랑:'감각 있게 연출한 곱슬 머리',
@@ -721,8 +722,26 @@ function personaSpec(elKey,role,pr,refY){
   let face=null;
   try{ const fx=/ man$/.test(gw)?'m':(/ woman$/.test(gw)?'f':'x');
     if(FACE_STAGE_ON&&role!=='avoid'&&sp&&fx&&pr&&pr.p&&pr.p.db>=0) face={fs:sp,fe:elKey,fb:BRANCHES[YUKMAP[pr.p.db]],fx:fx}; }catch(e){ face=null; }
-  return {prompt:prompt, seed:(seed%100000), age:age, face:face};
+  /* ★표정(2026-11-28 오너 「보완」): 그림 모델이 표정 낱말을 안 따라서, 서버가 다 그린 얼굴의 표정을 직접 바꾼다(tools/expr_stage.py).
+     운명 = 부부궁 주성(본문 🖼 줄 SPOUSE_LOOK_KO 와 같은 결) · 피해 = 부부궁 살성·화기(17장 「인상」 줄과 같은 표). 표는 expr_stage.py 와 같아야 한다(test_expr_stage). */
+  let ex='';
+  /* ★표정 LoRA(2026-11-30 오너 「웅」): 그리는 단계에서 표정을 지정한다 — 얼굴 전체(눈가·볼·이마)가 같이 움직인다(그린 뒤 편집은 억지 미소로 불합격).
+     잘 된 둘만: 운명 태양·천동=활짝 웃음(laugh) · 탐랑=장난기 웃음(grin) / 피해 화기·경양·화성·령성=노려봄(glare). 표는 tools/expr_lora.py 와 같아야 한다(test_expr_lora). */
+  try{ if(EXPR_LORA_ON){
+    if(role==='avoid'){ const S=avoidShaOf(pr); ex=(S&&EXPR_LORA_GLARE.includes(S.별))?'glare':''; }
+    else if(sp){ ex=EXPR_LORA_LAUGH.includes(sp)?'laugh':(EXPR_LORA_GRIN.includes(sp)?'grin':''); } } }catch(e){ ex=''; }
+  try{ if(!ex&&EXPR_STAGE_ON){
+    if(role==='avoid'){ const S=avoidShaOf(pr); ex=S?(EXPR_AVOID_GLARE.includes(S.별)?'glare':(EXPR_AVOID_FIRM.includes(S.별)?'firm':'')):''; }
+    else if(sp){ ex=EXPR_FATE_BIG.includes(sp)?'big':(EXPR_FATE_GENTLE.includes(sp)?'gentle':'firm'); } } }catch(e){ ex=''; }
+  return {prompt:prompt, seed:(seed%100000), age:age, face:face, ex:ex};
 }
+const EXPR_LORA_ON=true;   /* 끄면 표정 LoRA 값을 안 싣는다 — 서버 IMG_EXPR_LORA 와 같이. ★서버는 운명 웃음을 얼굴 값(fs=부부궁 주성)이 실릴 때만 건다(pair_ok) —
+   FACE_STAGE_ON 을 끄면 운명 웃음도 같이 꺼진다(적대 검토 2차 기록) */
+const EXPR_LORA_LAUGH=['태양','천동'], EXPR_LORA_GRIN=['탐랑'], EXPR_LORA_GLARE=['화기','경양','화성','령성'];
+const EXPR_STAGE_ON=false;   /* ★꺼 둠(2026-11-29 오너 「표정 자연스럽지 않은데」 → 「웅」): 측정 적중 96% 였지만 원래 크기에서 입만 웃고 눈·볼이 안 따라오는 억지 미소,
+   가늘게 한 눈이 졸려 보임, 얼굴 부분이 살짝 뭉개짐. 켜면 표정 값을 싣는다 — 서버 IMG_EXPR=1 과 같이. */
+const EXPR_FATE_BIG=['태양','천동','탐랑'], EXPR_FATE_GENTLE=['천부','천상','천량'];
+const EXPR_AVOID_GLARE=['화기','경양','화성','령성'], EXPR_AVOID_FIRM=['타라','지겁','지공'];
 /* lazy=true 면 src 대신 data-src 로 내보낸다. 닫힌 details 안이라도 src 가 있으면
    브라우저가 받아오므로, 지연 로드는 이 방법이라야 실제로 요청이 안 나간다. */
 /* <펼쳐 보기>를 열면 그때 받아온다. 한 번만 옮기고 data-src 는 지운다. */
@@ -748,6 +767,7 @@ function personaUrl(sp){
   return IMG_SERVER.replace(/\/+$/,'')+'/img?prompt='+encodeURIComponent(sp.prompt)
     +'&neg='+encodeURIComponent(PHOTO_NEG)+'&seed='+sp.seed
     +(f?('&fs='+encodeURIComponent(f.fs)+'&fe='+encodeURIComponent(f.fe)+'&fb='+encodeURIComponent(f.fb)+'&fx='+f.fx):'')
+    +(sp.ex?('&ex='+sp.ex):'')
     +(IMG_TOKEN?('&token='+encodeURIComponent(IMG_TOKEN)):'');
 }
 /* ★그림이 실제로 나오는가(2026-11-27 적대 검토 Z5) — 상대가 미성년이면 personaSpec 이 null 이라 그림이 없다.
