@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-01.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-01.2';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -1457,21 +1457,25 @@ const ZW_SIHWA={
   무:['탐랑','태음','우필','천기'],기:['무곡','탐랑','천량','문곡'],
   경:['태양','무곡','태음','천동'],신:['거문','태양','문곡','문창'],
   임:['천량','자미','좌보','무곡'],계:['파군','거문','태음','탐랑']};
-// 묘왕평함(통용 기준), index 子丑寅卯辰巳午未申酉戌亥
+// 묘왕평함, index 子丑寅卯辰巳午未申酉戌亥
+/* ★출처: 紫微家 「廟旺利陷總表」(2026) — 《紫微斗數全書》 <命宮> 편 주성 조문과 168칸을 맞댄 표(151칸 같음·14칸 다름·3칸 등급 없음).
+   앱 5단으로 옮김: 廟=묘 · 旺=왕 · 得地/利=득 · 平=평 · 不得地/陷=함.
+   전엔 출처 없는 「통용 기준」 표라 28칸이 달랐다(태음 寅 함↔旺, 거문 丑 묘↔不得地 등 — 명리 검토 판정 보류 건, 오너 결정 2026-12-01).
+   게이트 tools/test_zw_bright.py 가 이 표를 출처 표와 맞댄다. */
 const ZW_BRIGHT={
-  자미:['평','묘','묘','왕','득','왕','묘','묘','왕','평','득','왕'],
-  천기:['묘','함','득','왕','평','평','묘','함','득','왕','평','평'],
-  태양:['함','함','왕','묘','왕','왕','묘','득','득','평','함','함'],
-  무곡:['왕','묘','득','평','묘','평','왕','묘','득','평','묘','평'],
+  자미:['평','묘','왕','왕','득','왕','묘','묘','왕','왕','득','왕'],
+  천기:['묘','함','득','왕','득','평','묘','함','득','왕','득','평'],
+  태양:['함','함','왕','묘','왕','왕','왕','득','득','평','함','함'],
+  무곡:['왕','묘','득','득','묘','평','왕','묘','득','득','묘','평'],
   천동:['왕','함','득','평','평','묘','함','함','왕','평','평','묘'],
-  염정:['평','득','묘','평','왕','함','평','묘','묘','득','왕','함'],
-  천부:['묘','묘','득','평','묘','득','왕','묘','득','평','묘','득'],
-  태음:['묘','묘','함','함','함','함','평','득','왕','왕','묘','묘'],
+  염정:['평','득','묘','평','득','함','평','득','묘','평','득','함'],
+  천부:['묘','묘','묘','득','묘','득','왕','묘','득','왕','묘','득'],
+  태음:['묘','묘','왕','함','함','함','함','함','득','왕','왕','묘'],
   탐랑:['왕','묘','평','득','묘','함','왕','묘','평','득','묘','함'],
-  거문:['왕','묘','묘','묘','평','득','왕','평','평','득','평','왕'],
+  거문:['왕','함','묘','묘','함','왕','왕','함','묘','묘','함','왕'],
   천상:['묘','묘','묘','함','득','득','묘','득','묘','함','득','득'],
-  천량:['묘','왕','묘','묘','득','함','묘','왕','득','평','왕','함'],
-  칠살:['왕','묘','묘','평','묘','평','왕','묘','묘','평','묘','평'],
+  천량:['묘','왕','묘','묘','묘','함','묘','왕','함','득','묘','함'],
+  칠살:['왕','묘','묘','왕','묘','평','왕','묘','묘','왕','묘','평'],
   파군:['묘','왕','득','함','왕','평','묘','왕','득','함','왕','평']};
 // 주성 정보 + 성향 4축[활동(외향%),판단(이성%),지향(변화%),행동(주도%)]
 const ZW_STAR={
@@ -1656,6 +1660,14 @@ function zwPartnerLine(b){ // 부부궁 별 → 끌리는 배우자상
   const tags=[...new Set(b.stars.flatMap(s=>ZW_STAR[s].tags))].slice(0,3);
   return `<b>${tags.join('·')}</b> 결의 사람`;
 }
+/* 두 명반의 생년 화록·화기 교차(자미 궁합 ZC1·B2): 한쪽의 화록·화기 별이 다른 쪽 명궁·관계 궁(P)에 떨어지는가.
+   dir 0 = 상대 것이 내 명반에, 1 = 내 것이 상대 명반에. 13장(ziweiCompat)과 14장(palCrossHTML)이 같이 쓴다. */
+function zwSihwaHits(Zm,Zo,P){
+  const palOf=(Z,S)=>{ for(const b in Z.star){ if((Z.star[b]||[]).includes(S)) return Z.palByBranch[b]||null; } return null; }, out=[];
+  [[Zo,Zm,0],[Zm,Zo,1]].forEach(([A,B,dir])=>{ [[0,'화록'],[3,'화기']].forEach(([i,nm])=>{ const st=(A.sihwa||[])[i]; if(!st) return; const p=palOf(B,st);
+    if(p==='명궁'||p===P) out.push({dir,nm,st,p}); }); });
+  return out;
+}
 function ziweiCompat(me,op,rel){
   const Zm=ziwei(me),Zo=ziwei(op);
   if(!Zm||!Zo) return {none:'birthrange'};
@@ -1671,11 +1683,16 @@ function ziweiCompat(me,op,rel){
   const cheonSame=inter(mC,oC);
   let core, strength;
   const _o=escapeHtml(op.name);
-  if(myWish.length&&opWish.length){strength='운명적';core=`놀랍게도 <b>네 ${_P} 별이랑 ${_o} 명궁 별</b>이, 그리고 <b>${_o} ${_P} 별이랑 네 명궁 별</b>이 서로 맞물려(${[...new Set([...myWish,...opWish])].join('·')}). 자미두수에서 가장 강한 인연 신호 중 하나로, 서로가 서로의 ‘무의식적 이상형’에 딱 들어맞는 드문 짝이야. (위 총점과는 별개의 축이야. 점수는 ‘살면서 부딪히는 마찰’을, 이 신호는 ‘끌림의 깊이’를 재는 거라, 점수가 낮은데 이 신호가 강하면 ‘힘든데 못 헤어지는’ 조합일 수 있어.)`;}
-  else if(myWish.length){strength='끌림(나→상대)';core=`<b>${_o}${iga(op.name)} 네 ${_P} 별(${myWish.join('·')})이랑 같은 결</b>을 명궁에 가졌어. 네가 무의식적으로 그리던 배우자상에 ${_o}${iga(op.name)} 딱 들어맞아서, 너 쪽에서 더 깊이 끌리기 쉬운 구도야.`;}
-  else if(opWish.length){strength='끌림(상대→나)';core=`<b>네가 ${_o} ${_P} 별(${opWish.join('·')})이랑 같은 결</b>을 명궁에 가졌어. ${_o}${iga(op.name)} 그리던 이상형에 네가 딱 들어맞아서, 상대 쪽에서 먼저 빠져들기 쉬운 그림이야.`;}
+  /* 자미 궁합 ZC2(2026-12-01): 빈 궁이 맞은편 별을 빌려 온 겹침은 한 단계 옅은 신호다 */
+  const _bw1=mB.borrowed||oM.borrowed, _bw2=oB.borrowed||mM.borrowed, _BWN=' (빈 자리가 맞은편 별을 빌려 온 겹침이라, 한 단계 옅은 신호로 봐.)';
+  if(myWish.length&&opWish.length){strength='운명적';core=`놀랍게도 <b>네 ${_P} 별이랑 ${_o} 명궁 별</b>이, 그리고 <b>${_o} ${_P} 별이랑 네 명궁 별</b>이 서로 맞물려(${[...new Set([...myWish,...opWish])].join('·')}). 자미두수 간이 합반에서 눈여겨보는 신호로, 서로가 서로의 ‘무의식적 이상형’에 ${(_bw1||_bw2)?'가까운':'딱 들어맞는'} 드문 짝이야.${(_bw1||_bw2)?_BWN:''} (위 총점과는 별개의 축이야. 점수는 ‘살면서 부딪히는 마찰’을, 이 신호는 ‘끌림의 깊이’를 재는 거라, 점수가 낮은데 이 신호가 강하면 ‘힘든데 못 헤어지는’ 조합일 수 있어.)`;}
+  else if(myWish.length){strength='끌림(나→상대)';core=`<b>${_o}${iga(op.name)} 네 ${_P} 별(${myWish.join('·')})이랑 같은 결</b>을 명궁에 가졌어. 네가 무의식적으로 그리던 배우자상에 ${_o}${iga(op.name)} ${_bw1?'가까워서':'딱 들어맞아서'}, 너 쪽에서 더 깊이 끌리기 쉬운 구도야.${_bw1?_BWN:''}`;}
+  else if(opWish.length){strength='끌림(상대→나)';core=`<b>네가 ${_o} ${_P} 별(${opWish.join('·')})이랑 같은 결</b>을 명궁에 가졌어. ${_o}${iga(op.name)} 그리던 이상형에 네가 ${_bw2?'가까워서':'딱 들어맞아서'}, 상대 쪽에서 먼저 빠져들기 쉬운 그림이야.${_bw2?_BWN:''}`;}
   else if(bubuSame.length){strength=rel==='love'?'닮은 연애관':'닮은 방식';core=`둘 다 <b>${_P}에 같은 별(${bubuSame.join('·')})</b>${iga('별')} 들어서, ${rel==='work'?'일을 대하는 태도와 우선순위가 닮았어. 그래서 회의나 업무 분담에서 긴 설명 없이도 손발이 맞아':rel==='friend'?'사람을 대하는 방식과 바라는 거리감이 닮았어. 그래서 연락 주기나 만나는 방식까지 결이 겹쳐서 편해':'연애에서 바라는 거랑 사랑하는 방식이 닮았어. 그래서 데이트 코스나 기념일 챙기는 방식까지 결이 겹쳐서, 긴 설명 없이도 말이 잘 통해'}.`;}
   else {strength='서로 다른 결';core=`둘의 ${_P} 별이 서로 달라서, ${rel==='work'?'일에서 원하는 방식':rel==='friend'?'사람에게 바라는 것':'원하는 연애 모양'}도 조금씩 달라. 그 차이를 ‘틀림’ 말고 ‘새로움’으로 받아들이면 오히려 서로를 넓혀 주는 사이가 돼.`;}
+  /* B2: 이상형 겹침으로 끌림을 말했는데 생년 화기가 중요한 자리에 떨어지는 짝이면, 뒤 장에서 그 걸림도 같이 읽게 잇는다 */
+  if(/운명적|끌림/.test(strength)&&Zm.star&&Zo.star&&zwSihwaHits(Zm,Zo,_P).some(h=>h.nm==='화기'))
+    core+=` 다만 태어난 해의 화기가 상대 쪽 중요한 자리에 떨어지는 짝이라, 뒤의 「서로의 무대」 장에서 그 걸림도 같이 읽어 줘.`;
   return {Zm,Zo,mM,oM,mB,oB,mC,oC,myWish,opWish,bubuSame,cheonSame,core,strength};
 }
 /* ═══ 관계 유형(연애/친구/직장)별 분기 — 오너 제보 2026-07-20 ═══
@@ -5781,7 +5798,8 @@ function renderMyDetail(pr){
         if(sinStrong&&brStrong) concl=`사주도 세고 명궁 ${ms} 별도 세니까 <b>안팎으로 기운이 강한 사람</b>이야. 추진력이 무기인데, 가끔 힘 조절만 신경 쓰면 돼.`;
         else if(sinWeak&&brWeak) concl=`사주도 여린 편이고 명궁 ${ms} 별도 은은하니까, <b>혼자 다 짊어지기보다 받쳐 주는 환경에서 빛나는 타입</b>이야.`;
         else if(sinStrong!==brStrong&&(sinStrong||sinWeak)&&(brStrong||brWeak)) concl=`한쪽은 세고 한쪽은 약한 조합이라, <b>낯선 자리에선 무대(명궁 ${ms}) 쪽 기운으로, 편한 사람 앞에선 사주 쪽 기운으로</b> 움직이는 패턴이 잦아. 주변 평가가 "자리마다 딴사람 같다"로 갈린다면 이 구조 때문이야.`;
-        else concl=`사주는 ${pr.sinLevel==='중화'?'균형(중화)':'중간 세기'}인데 명궁 ${ms} 별은 ${brStrong?'세게 빛나니까, <b>평소엔 한쪽으로 안 치우치다가도 결정적인 순간엔 강하게 밀어붙이는</b>':brWeak?'은은하니까, <b>무리해서 나서기보다 차분히 페이스를 지키는 게 맞는</b>':'무난하니까, <b>큰 기복 없이 안정적으로 가는</b>'} 사람이란 뜻이야.`;
+        /* ★묘왕 표 교체 검토 B1(2026-12-01): 명궁이 「득」 이면 여기로 떨어지는데, 극왕인 사람에게도 「중간 세기」 라고 했다 */
+        else concl=`사주는 ${sinStrong?'센 편':sinWeak?'여린 편':'균형(중화)'}인데 명궁 ${ms} 별은 ${brStrong?'세게 빛나니까, <b>평소엔 한쪽으로 안 치우치다가도 결정적인 순간엔 강하게 밀어붙이는</b>':brWeak?'은은하니까, <b>무리해서 나서기보다 차분히 페이스를 지키는 게 맞는</b>':sinStrong?'무난하니까, <b>안에 쌓인 힘을 무대에서는 고르게 나눠 쓰는</b>':sinWeak?'무난하니까, <b>여린 기운을 무대가 받쳐 줘서 생각보다 꾸준히 가는</b>':'무난하니까, <b>큰 기복 없이 안정적으로 가는</b>'} 사람이란 뜻이야.`;
         return `<div class="zwfuse" style="margin-top:11px"><span class="fh">🧩 자미두수로도 보면</span>여기서는 힘이 센지 여린지를 <b>내 자리에 앉은 별이 얼마나 밝은지</b>로 봐. 네 명궁 <b>${JOSA(ms,'은','는')}</b> ${tone}. <br><b>→ 결론:</b> ${concl}</div>`;})()+sinYongClose(pr)) +
     sec('✨','신살, 너만의 무늬',
       `<p class="body">기운의 세기와 용신을 봤으니, 이번엔 글자들이 이루는 짝을 볼게. 사주 글자가 특정한 짝을 이루면 <b>별명 같은 태그</b>가 하나 붙어(신살이라고 불러). 다만 신살은 흔해서, 열에 넷 정도는 이런 표식을 한두 개씩 갖고 있어. 남다른 표시라기보다 <b>결을 읽는 실마리</b>로 봐 줘. 게임으로 치면 태어날 때 딸려 온 특수 옵션이지. 옛날엔 길하다 흉하다로 점을 쳤지만, 여기서는 <b>성향의 무늬</b>로 읽어. 예컨대 어떤 태그는 사람을 끌어당기는 매력이 기본 장착이라는 뜻이고, 어떤 태그는 한자리보다 움직일 때 운이 도는 체질이라는 뜻이야. 흉하다는 말에 겁먹을 필요 없어. 어떤 무늬든 쓰는 법을 알면 무기가 되니까, 아래 카드들을 그 설명서로 읽어 줘. 참고로 신살이 많다고 특별하고 적다고 밋밋한 게 아니야. 무늬가 적은 사주는 그만큼 기본기가 담백하고 안정적이라는 뜻이니까, 개수에 연연하지 말고 각각의 무늬를 어떻게 쓰느냐만 봐 줘.</p>`+
@@ -9190,11 +9208,12 @@ function palCrossHTML(me, op, rawName, rel){
     if(!Zm||Zm.noTime||!Zo||Zo.noTime) return '';          /* 양쪽 다 시를 알아야 한다 */
     if(!Zm.star||!Zm.palByBranch||!Zo.star||!Zo.palByBranch) return '';
     const oname=(typeof escapeHtml==='function')?escapeHtml(rawName||'상대'):(rawName||'상대');
-    const main=Z=>{const a=zwStarsAtPal(Z,'명궁'); return ((a&&a.stars)||[]).filter(s=>ZW_STAR[s])[0]||null;};
-    const mS=main(Zm), oS=main(Zo);
-    if(!mS||!oS) return '';
     /* 별 S 가 명반 Z 에서 어느 궁에 앉아 있나 */
     const palOf=(Z,S)=>{ for(const b in Z.star){ if((Z.star[b]||[]).includes(S)) return Z.palByBranch[b]||null; } return null; };
+    /* 자미 궁합 ZC3: 쌍성 명궁에서 첫 별만 대표하던 것 — palCrossAxes 의 pickStar 와 같은 규칙 */
+    const main=(Z,Zx)=>{const a=zwStarsAtPal(Z,'명궁'), L=((a&&a.stars)||[]).filter(s=>ZW_STAR[s]); return L.find(s=>palOf(Zx,s)==='명궁')||L[0]||null;};
+    const mS=main(Zm,Zo), oS=main(Zo,Zm);
+    if(!mS||!oS) return '';
     const pOfOpInMe=palOf(Zm,oS);      /* 상대 명궁 별이 내 명반에서 */
     const pOfMeInOp=palOf(Zo,mS);      /* 내 명궁 별이 상대 명반에서 */
     if(!pOfOpInMe||!pOfMeInOp) return '';
@@ -9225,6 +9244,10 @@ function palCrossHTML(me, op, rawName, rel){
       if(same.length) overlap.push({pal:pal, stars:same});
     });
     const ov=overlap.length;
+    /* 자미 궁합 ZC1(2026-12-01): 합반에서 별 이름 겹침보다 무겁게 보는 것 — 한쪽의 생년 화록·화기가 다른 쪽 명궁·관계 궁에 떨어지는지 */
+    const shTxt=(()=>{ const out=zwSihwaHits(Zm,Zo,relPal(rel)).map(h=>{ const who=h.dir===0?`${oname}의`:'네', tgt=h.dir===0?'네':`${oname}의`;
+        return `${who} 태어난 해의 <b>${h.nm}</b> 별 <b>${h.st}</b>${iga(h.st)} ${tgt} <b>${h.p}</b>에 떨어져. ${h.nm==='화록'?'이 자리에 복을 실어 주는 구도로 봐.':'이 자리에 마음의 걸림이 남기 쉬운 구도로 봐. 서운함은 쌓기 전에 말로 풀어.'}`; });
+      return out.length?`<p class="body" style="margin-top:12px"><b>태어난 해의 사화도 겹쳐 볼게.</b> 두 명반을 겹쳐 보는 관법에서는 별 이름이 겹치는 것보다 이쪽을 더 무겁게 봐. ${out.join(' ')}</p>`:''; })();
     const ovTxt = ov===0
       ? `12궁 중 <b>같은 별이 같은 자리에 앉은 곳은 한 곳도 없어</b>. 인생의 무대 배치가 통째로 다르다는 뜻이야. 대화가 겉돌 때가 있는 건 성의 문제가 아니라 <b>기준점이 다른</b> 거고, 대신 <b>서로 안 겹치니 자리 다툼도 없어</b>.`
       : (ov<=3
@@ -9233,7 +9256,7 @@ function palCrossHTML(me, op, rawName, rel){
     return `<div class="chapter"><div class="ch-h"><span class="ch-n">장</span><div class="ch-tt"><div class="ch-t">서로의 무대 어디에 서 있나</div><div class="ch-s">상대의 별이 내 12궁 중 어디에 앉는지</div></div></div><p class="body" >자미두수는 한 사람의 인생을 <b>12개의 무대</b>로 나눠 봐. ${relFrame('pal',rel)} 궁합에서 진짜 재미있는 건 여기서부터야. <b>상대를 대표하는 별이 내 열두 칸(명반)에서는 어느 무대에 앉아 있는지</b>를 보는 거지. 같은 사람이라도 내 열두 칸에서 <b>돈의 자리</b>에 앉으면 현실로 들어오고, <b>마음의 자리</b>에 앉으면 안식으로 들어와. 그래서 이 배치는 <b>내가 이 사람을 어떤 자리에 놓고 있는지</b>를 말해 줘.</p><div class="info-grid"><div class="info-card"><div class="lab">${oname}${neun(oname)} 네 <b>${pOfOpInMe}</b>에 · ${R1.k}</div><div class="val" style="font-weight:500">${oname}의 대표 별 <b>${oS}</b>${iga(oS)} 네 열두 칸에서는 <b>${pOfOpInMe}</b>에 앉아. ${R1.me}</div></div><div class="info-card"><div class="lab">너는 ${oname}의 <b>${pOfMeInOp}</b>에 · ${R2.k}</div><div class="val" style="font-weight:500">네 대표 별 <b>${mS}</b>${iga(mS)} ${oname}의 열두 칸에서는 <b>${pOfMeInOp}</b>에 앉아. ${R2.op}</div></div><div class="info-card wide"><div class="lab" style="color:${pOfOpInMe===pOfMeInOp?'var(--good)':'var(--muted)'}">두 자리를 겹치면</div><div class="val" style="font-weight:500">${pOfOpInMe===pOfMeInOp
             ? `서로를 <b>같은 자리</b>(${pOfOpInMe})에 놓고 있어. 드문 배치야. 원하는 것도 서운한 것도 같은 곳에서 나오니까 <b>오해가 적은 대신, 어긋나면 둘 다 같은 데를 다쳐</b>.`
             : `너는 상대를 <b>${pOfOpInMe}</b>에, 상대는 너를 <b>${pOfMeInOp}</b>에 놓고 있어. <b>서로를 두는 자리가 달라.</b> 이게 흔한 서운함의 정체야. 한쪽이 소홀한 게 아니라 <b>기대하는 종류가 처음부터 다른</b> 거고, 이걸 알면 「왜 나만큼 안 해 주지」가 「아, 다른 걸 주고 있었구나」로 바뀌어.`}</div></div></div>
-      ${moreHTML}
+      ${moreHTML}${shTxt}
       <p class="body" style="margin-top:12px">${ovTxt}</p><p class="body sub" style="font-size:14px;color:var(--muted)">이 장은 <b>양쪽 다 태어난 시를 알아야</b> 나와. 시를 모르면 명반의 시작점이 정해지지 않아서 12궁 배치를 아예 그릴 수 없거든. 다른 장들은 시가 없어도 사주로 볼 수 있지만 이 장만은 그래.</p></div>`;
   }catch(e){ return ''; }
 }
