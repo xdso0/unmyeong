@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-11-30.3';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-01.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -3563,11 +3563,14 @@ function lifeGraph(pr){
      둘 다 대운에서 뽑는다. 성별 미상이면 대운 자체가 안 나오니 옛 방식으로 떨어진다. (2026-08-27) */
   const DG=(typeof sajuDaeun==='function')?sajuDaeun(pr):null;
   const dEl=age=>{ if(!DG||!DG.list.length) return null;
-    if(age<DG.list[0].age) return STEM_EL[pr.p.ms];   /* 입운 전은 월주 */
-    let e=DG.list[0].el; DG.list.forEach(d=>{ if(age>=d.age) e=d.el; }); return e; };
+    if(age<DG.list[0].age) return [STEM_EL[pr.p.ms],BRANCH_EL[pr.p.mb]];   /* 입운 전은 월주 */
+    let e=DG.list[0]; DG.list.forEach(d=>{ if(age>=d.age) e=d; }); return [e.el,e.bel]; };
   /* 나이는 세는나이(curAge=올해-출생년+1)인데 연도는 만나이로 환산(baseY+age)해서 라벨이 전원 1년 뒤로 밀렸다.
      같은 문단이 45세 점에 「지금」을 찍어 놓고 그 45세를 2027년이라 불렀다. 세는나이 N세 = baseY+N-1 년. (2026-08-28) */
-  for(let age=5;age<=75;age+=5){const yr=baseY+age-1,el=dEl(age)||yearGanzhi(yr).el;pts.push({age,yr,el,sc:score(el)});}
+  for(let age=5;age<=75;age+=5){const yr=baseY+age-1, de=dEl(age);
+    /* R5: 대운이면 지지 0.6, 대운이 없으면(성별 미상) 그해 세운으로 천간 0.6 */
+    const [se,be,w]=de?[de[0],de[1],0.4]:[STEM_EL[((yr-4)%10+10)%10],BRANCH_EL[((yr-4)%12+12)%12],0.6];
+    pts.push({age,yr,el:se,sc:w*score(se)+(1-w)*score(be)});}
   const W=320,H=152,padL=10,padR=10,padT=16,padB=26,gw=W-padL-padR,gh=H-padT-padB;
   const xx=i=>padL+gw*i/(pts.length-1), yy=s=>padT+gh*(1-(s-30)/65);
   const line=pts.map((p,i)=>`${i?'L':'M'}${xx(i).toFixed(1)},${yy(p.sc).toFixed(1)}`).join(' ');
@@ -3600,7 +3603,7 @@ function lifeGraph(pr){
 }
 /* ===== 사주 대운(大運) — 명리 시기론의 핵심(오너 2026-07-24 gap 보강) =====
    대운수: 출생에서 절(節, 황경 λ≡15 mod30)까지 일수 ÷ 3 (순행=다음 절, 역행=이전 절).
-   순역: 양남음녀 순행 / 음남양녀 역행. 대운 간지: 월주에서 ±1씩. 길흉: 천간 오행 vs 용신/기신. */
+   순역: 양남음녀 순행 / 음남양녀 역행. 대운 간지: 월주에서 ±1씩. 길흉: 천간·지지 오행 vs 용신/기신, 지지에 무게(lukTone). */
 /* ★대운 방향의 성별 — 사주 대운·자미 대한이 같이 쓴다(2026-11-18, 재검증 R3·오너 결정).
    정체성이 남·여(트랜스 포함, 기존 사주 규칙)면 그걸로, 아니면 선택 칩 「대운 계산에 쓸 출생 성별」. 없으면 null — 둘 다 대운을 뺀다. */
 function daeunSex(pr){ const g=pr&&pr.gender;
@@ -3628,8 +3631,8 @@ function sajuDaeun(pr){
     const _cur=(new Date().getFullYear())-pr.y+1, _nD=Math.min(10,Math.max(8,Math.floor((_cur-startAge)/10)+3));   /* B2: 지금 대운 다음 칸까지 */
     for(let n=1;n<=_nD;n++){
       const idx=((wi+(forward?n:-n))%60+60)%60, st=idx%10, br=idx%12, el=STEM_EL[st];
-      const tone=(el===Y.yong||el===Y.hee)?'good':(el===Y.gi)?'bad':'flat';
-      list.push({age:startAge+10*(n-1), gz:STEMS[st]+BRANCHES[br], el, tone});
+      const bel=BRANCH_EL[br], tone=lukTone(pr,el,bel,0.4);   /* R5: 대운은 지지에 무게 */
+      list.push({age:startAge+10*(n-1), gz:STEMS[st]+BRANCHES[br], el, bel, tone});
     }
     return {startAge, forward, list, curAge:(new Date().getFullYear())-pr.y+1};
   }catch(e){return null;}
@@ -3638,9 +3641,11 @@ function sajuDaeunCard(pr){
   const D=sajuDaeun(pr); if(!D) return '';
   const cur=D.list.slice().reverse().find(d=>D.curAge>=d.age)||D.list[0];
   const cells=D.list.map(d=>{const on=(d===cur); const c=d.tone==='good'?'#2e8a60':d.tone==='bad'?'#c25b7a':'#8a7fd0';
-    return `<div style="flex:0 0 auto;min-width:66px;text-align:center;padding:6px 8px;border-radius:9px;font-size:12px;line-height:1.5;border:1.5px solid ${on?c:'var(--line2)'};${on?`background:${c}1a;font-weight:700`:'color:var(--sub)'}"><b>${d.age}~${d.age+9}</b><br>${d.gz}<br><small style="font-size:11px;color:${d.tone==='good'?'#1f6b49':d.tone==='bad'?'#a3405f':'#5b4fa8'}">${EL[d.el].name} ${d.tone==='good'?'순풍':d.tone==='bad'?'역풍':'평'}</small></div>`;}).join('');
-  const tw=cur.tone==='good'?'용신·희신 기운이라 <b>순풍</b>':cur.tone==='bad'?'기신 기운이라 다지는 시기, <b>역풍</b>':'튀지 않는 <b>중립 흐름</b>';
-  return `<div class="zwfuse" style="margin-top:12px"><span class="fh">🌊 사주 대운, 10년 단위 큰 물결</span>사주에서 시기를 보는 제일 큰 도구야. 넌 <b>${D.startAge}세부터 10년마다</b> 대운이 바뀌어(${D.forward?'앞으로':'거꾸로'} 도는 순서야). 대운의 순풍·역풍은 두 글자 중 <b>위 글자인 천간</b>으로 읽고, 해마다의 흐름은 <b>아래 글자인 지지</b>로 읽어서, 같은 두 글자가 대운표와 해 설명에서 다른 기운으로 보일 수 있어. ${(pr.tmin==null||pr.tmin<0)?'<b>태어난 시간을 넣으면 시작 나이가 더 정확</b>해져. ':''}지금은 <b>${cur.age}~${cur.age+9}세 · ${cur.gz}(${EL[cur.el].name}) 대운</b> ${JOSA(dwPos(D.curAge,cur.age),'이고','고')}, ${JOSA(tw,'이야','야')}.<div style="display:flex;gap:6px;overflow-x:auto;margin:9px 0 2px;padding-bottom:4px">${cells}</div><p class="body sub" style="font-size:12px;margin-top:4px">각 칸의 간지가 그 10년을 지배하는 기운이야(천간 오행 기준, 시작 나이는 계절 마디(절기) 계산이라 ±1세 오차). 초록(순풍)엔 판을 키우고, 분홍(역풍)엔 무리보다 내실을 다지면 돼.</p></div>`;
+    return `<div style="flex:0 0 auto;min-width:66px;text-align:center;padding:6px 8px;border-radius:9px;font-size:12px;line-height:1.5;border:1.5px solid ${on?c:'var(--line2)'};${on?`background:${c}1a;font-weight:700`:'color:var(--sub)'}"><b>${d.age}~${d.age+9}</b><br>${d.gz}<br><small style="font-size:11px;color:${d.tone==='good'?'#1f6b49':d.tone==='bad'?'#a3405f':'#5b4fa8'}">${elPairName(d)} ${d.tone==='good'?'순풍':d.tone==='bad'?'역풍':'평'}</small></div>`;}).join('');
+  const _Yd=yongsin(pr), _mix=cur.tone==='good'?(cur.el===_Yd.gi||cur.bel===_Yd.gi):cur.tone==='bad'?[cur.el,cur.bel].some(e=>e===_Yd.yong||e===_Yd.hee):false;   /* 3차 T4: 두 글자가 엇갈리는 칸 */
+  const tw=cur.tone==='good'?(_mix?'용신·희신 기운이 무게를 잡아 <b>순풍</b>(다른 글자는 기신이라 굴곡도 있어)':'용신·희신 기운이라 <b>순풍</b>')
+    :cur.tone==='bad'?(_mix?'기신 기운이 무게를 잡아 다지는 시기, <b>역풍</b>(다른 글자가 받쳐 줘서 숨 돌릴 틈은 있어)':'기신 기운이라 다지는 시기, <b>역풍</b>'):'튀지 않는 <b>중립 흐름</b>';
+  return `<div class="zwfuse" style="margin-top:12px"><span class="fh">🌊 사주 대운, 10년 단위 큰 물결</span>사주에서 시기를 보는 제일 큰 도구야. 넌 <b>${D.startAge}세부터 10년마다</b> 대운이 바뀌어(${D.forward?'앞으로':'거꾸로'} 도는 순서야). 대운도 해마다의 흐름도 <b>위 글자인 천간과 아래 글자인 지지를 함께</b> 보고 순풍·역풍을 정해. 무게는 통설대로 대운은 <b>아래 글자</b>, 해마다의 흐름은 <b>위 글자</b>에 더 두고, 두 글자가 엇갈리면 무게가 실린 쪽을 따라. 다만 <b>그해의 주제</b>(어떤 기운의 해인지)는 띠와 같은 아래 글자로 읽어. ${(pr.tmin==null||pr.tmin<0)?'<b>태어난 시간을 넣으면 시작 나이가 더 정확</b>해져. ':''}지금은 <b>${cur.age}~${cur.age+9}세 · ${cur.gz}(${elPairName(cur)}) 대운</b> ${JOSA(dwPos(D.curAge,cur.age),'이고','고')}, ${JOSA(tw,'이야','야')}.<div style="display:flex;gap:6px;overflow-x:auto;margin:9px 0 2px;padding-bottom:4px">${cells}</div><p class="body sub" style="font-size:12px;margin-top:4px">각 칸의 간지가 그 10년을 지배하는 기운이야(천간 오행 기준, 시작 나이는 계절 마디(절기) 계산이라 ±1세 오차). 초록(순풍)엔 판을 키우고, 분홍(역풍)엔 무리보다 내실을 다지면 돼.</p></div>`;
 }
 /* ===== 종합 심화 리포트 (모든 데이터를 한 편의 글로) ===== */
 /* ---------- 텍스트 생성 (상세) ---------- */
@@ -3866,9 +3871,8 @@ function loveYearsList(pr,n){
   const Y=yongsin(pr); const M={목:'3~4월',화:'6~8월',토:'9~10월',금:'10~11월',수:'1~2월'};
   const out=[];
   for(let y=BASE_YEAR;y<BASE_YEAR+16&&out.length<n;y++){
-    const el=yearGanzhi(y).el;
     if((((y-4)%12+12)%12)===((pr.p.db+6)%12)) continue;   /* 일지 충 해 제외(5장 「그 띠 해엔 결정을 늦추라」와 맞춤) */
-    if(el===Y.yong||el===Y.hee) out.push(`${y}년 ${M[el]||''}`);
+    if(yearTone(pr,y)==='good'){ const el=[STEM_EL[((y-4)%10+10)%10],yearGanzhi(y).el].find(e=>e===Y.yong||e===Y.hee); out.push(`${y}년 ${M[el]||''}`); }
   }
   return out;
 }
@@ -3985,7 +3989,7 @@ function fateYearScores(pr){
       let sc = 0;
       if(yb === hapBr) sc += 3;                                  /* 배우자궁과 육합인 해 */
       else if(typeof sameTriad === 'function' && sameTriad(yb, db)) sc += 2;  /* 삼합 */
-      if(g.el === Y.yong || g.el === Y.hee) sc += 2;             /* 나에게 순풍인 해 */
+      if(yearTone(pr, y) === 'good') sc += 2;                     /* 나에게 순풍인 해(R5: 두 글자) */
       if(dw && dw.list){
         const cur = dw.list.filter(x => (y - pr.y + 1) >= x.age).slice(-1)[0];
         if(cur){ const sp = SIPNAME(pr.dayEl, cur.el);
@@ -4224,6 +4228,14 @@ function stars(score){const n=Math.max(1,Math.min(5,Math.round(score/20)));
     +'<span style="color:var(--line2)">'+'☆'.repeat(5-n)+'</span></span>';}
 /* 연운 */
 function yearGanzhi(y){const ys=((y-4)%10+10)%10,yb=((y-4)%12+12)%12;return {el:BRANCH_EL[yb],label:STEMS[ys]+BRANCHES[yb]};}
+/* ★운의 순풍·역풍은 두 글자를 함께 본다(명리 검토 궁합 2차 R5, 오너 결정 2026-11-30).
+   전엔 대운은 천간만, 세운은 지지만 봐서 대운 칸의 16%가 지지로 보면 반대 방향이었다.
+   무게는 통설(大運重地支·太歲重天干): 무거운 글자가 용신·희신(+1)·기신(-1)이면 그쪽을 따르고,
+   무거운 글자가 중립이면 가벼운 글자를 따른다. 해의 주제(십성)는 전처럼 지지로 읽는다. */
+function lukTone(pr,stEl,brEl,wSt){ const Y=yongsin(pr), v=e=>(e===Y.yong||e===Y.hee)?1:(e===Y.gi)?-1:0;
+  const sc=wSt*v(stEl)+(1-wSt)*v(brEl); return sc>0?'good':sc<0?'bad':'flat'; }
+function yearTone(pr,y){ return lukTone(pr,STEM_EL[((y-4)%10+10)%10],BRANCH_EL[((y-4)%12+12)%12],0.6); }
+function elPairName(d){ return d.bel&&d.bel!==d.el?`${EL[d.el].name}·${EL[d.bel].name}`:EL[d.el].name; }
 /* ★총운이 십성 관계만 보고 신강약을 무시했다 (2026-08-26 수정).
    같은 해가 라벨은 "역풍 주의"인데 총운은 "안정·상승"이라 정반대 신호를 냈다.
    인성 해는 신약에게 도움이지만 신강에게는 과부하다. 식상·관성은 그 반대다.
@@ -4241,7 +4253,10 @@ function yearTotal(pr,y){
   const ye=yearGanzhi(y).el, a=pr.dayEl;
   const strong=/신강|태강|극왕/.test(pr.sinLevel), weak=/신약|태약|극약/.test(pr.sinLevel);
   const sip=SIPNAME(a,ye);
-  if(ye===yongsin(pr).gi) return GI_TOTAL[sip]||GI_TOTAL.재성;
+  /* R5: 라벨(yearTone)과 같은 판정. 역풍이면 기신인 글자의 십성으로 말한다(위 글자 먼저) */
+  const _gi=yongsin(pr).gi, _yt=yearTone(pr,y);
+  if(_yt==='bad'){ const _ys=STEM_EL[((y-4)%10+10)%10]; return GI_TOTAL[SIPNAME(a,_ys===_gi?_ys:ye)]||GI_TOTAL.재성; }
+  if(ye===_gi) return "위 글자 기운이 받쳐 줘서 흐름은 순풍인데, 아래 글자 기운은 네 기신이야. 들어오는 기회는 잡되 <b>크게 벌이기보다 고르는 쪽</b>으로 써.";   /* 3차 T3 */
   if(sip==='인성') return strong
     ? "채워 주는 기운이 한 겹 더 들어오는 해. 원래 센 편이라 <b>과부하</b>로 가기 쉬우니, 새로 배우고 벌이기보다 있는 걸 정리하는 데 써."
     : "받쳐 주는 흐름, 도움이랑 기회가 들어오는 안정·상승의 해야.";
@@ -4264,7 +4279,7 @@ function loveYear(pr,y){
   const ye=yearGanzhi(y).el,a=pr.dayEl;
   /* ★65세 이상(13차 T5): 「고백·재회」 대신 가까운 사람과의 정. 판정 갈래는 아래와 같다 */
   if(typeof ageNow==='function'&&ageNow(pr)>=65){
-    if(ye===yongsin(pr).gi) return {lvl:'care',note:"가까운 사이에서 마음 쓰일 일이 늘어나는 해야. 서운함은 쌓아 두지 말고 작을 때 풀어."};
+    if(yearTone(pr,y)==='bad') return {lvl:'care',note:"가까운 사이에서 마음 쓰일 일이 늘어나는 해야. 서운함은 쌓아 두지 말고 작을 때 풀어."};
     if(SHENG[ye]===a) return {lvl:'good',note:"가까운 사람과의 정이 두터워지는 해야. 오랜만에 닿는 연락도 반가운 인연이 돼."};
     if(ye===a)        return {lvl:'good',note:"사람들 사이에서 네 존재감이 살아나는 해야. 모임·나들이에 먼저 나서 봐."};
     if(SHENG[a]===ye) return {lvl:'ok',note:"먼저 안부를 건네면 관계가 열리는 해야. 표현을 아끼지 마."};
@@ -4273,7 +4288,7 @@ function loveYear(pr,y){
   }
   /* 총운과 같은 이유로, 기신 해에 「좋은 인연이 들어오고 마음이 안정되는 해」가
      「🌪 역풍 주의의 해」 라벨 밑에 붙었다(D 2028). 기신이면 먼저 답한다. */
-  if(ye===yongsin(pr).gi) return {lvl:'care',note:"인연은 들어오는데 그 기운이 올해 너를 흔드는 쪽이라, 끌리는 만큼 소모도 큰 해야. 속도를 한 박자 늦춰."};
+  if(yearTone(pr,y)==='bad') return {lvl:'care',note:"인연은 들어오는데 그 기운이 올해 너를 흔드는 쪽이라, 끌리는 만큼 소모도 큰 해야. 속도를 한 박자 늦춰."};
   if(SHENG[ye]===a) return {lvl:'good',note:"좋은 인연이 들어오고 마음이 안정되는 해야. 연애운·재회운 다 괜찮아."};
   if(ye===a)        return {lvl:'good',note:"매력이 빛나는 해야. 자신감이 올라서 고백·만남에 유리해."};
   if(SHENG[a]===ye) return {lvl:'ok',note:"먼저 다가가면 열리는 해야. 표현을 아끼지 마."};
@@ -4708,7 +4723,7 @@ function gaeunStory(pr){
     : weak
     ? `힘이 여린 쪽이니 <b>채우는 것</b> 하나. ${firstOf(g.eat,'·')}처럼 몸에 바로 들어가는 걸 먼저 잡는 게 맞아.`
     : `한쪽으로 안 기운 쪽이니 <b>환경</b> 하나. ${firstOf(g.space,',')}처럼 가만히 둬도 계속 작동하는 걸 먼저 잡는 게 맞아.`;
-  return `<p class="body" style="margin-top:12px">개운은 <b>부족한 기운을 일상 환경으로 채워서 균형을 맞추는 실천</b>이야. 위 표의 색은 옷·소품·배경화면으로, 방위는 책상·잠자리의 방향으로, 요일은 큰 결정을 배치하는 날로 쓰면 돼. 특정 종교나 미신이 아니라 ‘부족한 걸 보해 균형을 맞춘다’는 동양의학의 발상과 같은 결이야. ${way}${exLine}</p><p class="body">네 용신은 <b>${EL[fe].name}</b> 기운이라, 생활 속에선 이렇게 채우면 좋아. 먹는 것으로는 ${g.eat}. 하는 것으로는 ${g.doo}. 머무는 공간은 ${g.space}. 전부 ${EL[fe].name} 기운을 몸과 환경에 들이는 방법이라, 하나씩만 습관으로 만들어도 컨디션과 흐름이 은근히 달라지는 걸 느끼게 돼.</p>
+  return `<p class="body" style="margin-top:12px">개운은 <b>부족한 기운을 일상 환경으로 채워서 균형을 맞추는 실천</b>이야. 위 표의 색은 옷·소품·배경화면으로, 방위는 책상·잠자리의 방향으로, 요일은 칠요에서 온 이름이라 명리의 날 기운은 아니고 재미로 얹은 거야(전통 택일은 그날의 간지로 봐). 특정 종교나 미신이 아니라 ‘부족한 걸 보해 균형을 맞춘다’는 동양의학의 발상과 같은 결이야. ${way}${exLine}</p><p class="body">네 용신은 <b>${EL[fe].name}</b> 기운이라, 생활 속에선 이렇게 채우면 좋아. 먹는 것으로는 ${g.eat}. 하는 것으로는 ${g.doo}. 머무는 공간은 ${g.space}. 전부 ${EL[fe].name} 기운을 몸과 환경에 들이는 방법이라, 하나씩만 습관으로 만들어도 컨디션과 흐름이 은근히 달라지는 걸 느끼게 돼.</p>
   ${stemLine}
   ${mgLine}
   ${dirLine}
@@ -5584,7 +5599,7 @@ function renderMyDetail(pr){
     if(typeof TALENT!=='undefined'&&TALENT[pr.dayEl]) H['일·재능·돈']=`네 재능은 ${TALENT[pr.dayEl]} 일에서 살아.<br>돈이 새는 구멍에도 무늬가 있으니, 벌이의 결부터 확인하자.`;
     H['건강운']=`돌볼 기운은 <b>${EL[pr.weakEl].name}</b>${iya(pr.weakEl)}.<br>사주로 몸 상태를 진단할 수는 없어. 생활을 돌아보는 질문으로 읽어 보자.`;
     { const NY=nowSajuYear(), g=yearGanzhi(NY);
-      const wind=(g.el===Yh.yong||g.el===Yh.hee)?'순풍의 해':(g.el===Yh.gi)?'역풍 주의의 해':'무난한 해';
+      const _yt=yearTone(pr,NY), wind=_yt==='good'?'순풍의 해':_yt==='bad'?'역풍 주의의 해':'무난한 해';
       const m0=new Date().getMonth()+1, gm=[]; try{ for(let m=m0;m<=12;m++){ if(monthLv(pr,NY,m).lv==='good') gm.push(m); } }catch(e){}
       H['시기별 운 흐름']=`${NY}년은 너에게 <b>${wind}</b>${iya(wind)}.${gm.length?` ${m0>1?'남은 좋은 달은':'좋은 달은'} <b>${gm.join('·')}월</b>.`:''}<br>미래를 확정한 일정표는 아니니 실제 여건과 함께 읽어 줘.`; }
   }catch(e){} return H;})();
@@ -5608,7 +5623,7 @@ function renderMyDetail(pr){
     const sip=(typeof tenGodName==='function')
       ? (tenGodName(pr.p.ds, BRANCH_EL[_yb], _yb%2===0) || SIPNAME(pr.dayEl,g.el))
       : SIPNAME(pr.dayEl,g.el);
-    const wind=(g.el===Yx.yong||g.el===Yx.hee)?'🌬 순풍의 해':(g.el===Yx.gi)?'🌪 역풍 주의의 해':'⛅ 무난한 해';
+    const _yt=yearTone(pr,y), wind=_yt==='good'?'🌬 순풍의 해':_yt==='bad'?'🌪 역풍 주의의 해':'⛅ 무난한 해';
     /* 올해 달력(monthCal)과 반드시 같은 기준(monthLv: 월지+월간 종합) — 화면 간 모순 방지 */
     let gm=[]; const _m0=(y===nowSajuYear())?(new Date().getMonth()+1):1; try{
       for(let m=_m0;m<=12;m++){ if(monthLv(pr,y,m).lv==='good') gm.push(m); }
@@ -6275,7 +6290,7 @@ function shadowReport(pr){
   const gan=STEMS[pr.p.ds], Y=yongsin(pr), ex=elemExtremes(pr);
   const grp=['극약','태약','신약'].includes(pr.sinLevel)?'약':['신강','태강','극왕'].includes(pr.sinLevel)?'강':'중';
   const excess=EL_ORDER.filter(e=>pr.pct[e]>=30);
-  const badYears=[]; for(let y=BAD_Y_START;y<=BAD_Y_END;y++){const se=yearGanzhi(y).el; if(se===Y.gi) badYears.push(`${y}년(${yearGanzhi(y).label})`);}   // 연운 표(yearRow)와 같은 기준(연지) — 연간 기준이던 이원화 수정
+  const badYears=[]; for(let y=BAD_Y_START;y<=BAD_Y_END;y++){if(yearTone(pr,y)==='bad') badYears.push(`${y}년(${yearGanzhi(y).label})`);}   // 연운 표(yearRow)와 같은 기준(연지) — 연간 기준이던 이원화 수정
   const s1grp=pr.sipTop[0], s1cnt=pr.sip[s1grp]||0, s1pct=Math.round(s1cnt/(SIP_ORDER.reduce((a2,k)=>a2+((pr.sip&&pr.sip[k])||0),0)||1)*100)   /* 원시 개수는 소수(2.5개)로 나와 9장의 %와 단위가 어긋났다 */;
   return `<p class="body sub" style="margin:0 0 10px">여기까진 네 빛을 봤으니, 이제 그림자를 볼 차례야. 듣기 좋은 얘기만 하는 건 반쪽짜리 풀이라서, <b>같은 명식에서 나오는 약점·리스크를 그대로</b> 적을게. 이건 ‘너는 이래서 안 돼’가 아니라, <b>미리 알면 피해 갈 수 있는 지도</b>야.</p>`+
   `<p class="body"><b>① 일간 ${gan}(${EL[pr.dayEl].name})의 그림자</b>: ${DAY_SHADOW[gan]}</p>`+
@@ -6548,7 +6563,7 @@ function avoidTiming(pr){
    운명 상대는 <만나는 해> 기준인데 피할 상대만 <오늘> 기준이라 본문 연도와 어긋났다. */
 function avoidYear(pr){
   try{ const gi=yongsin(pr).gi;
-    for(let y=BASE_YEAR;y<BASE_YEAR+4;y++){ if(yearGanzhi(y).el===gi) return y; }
+    for(let y=BASE_YEAR;y<BASE_YEAR+4;y++){ if(yearTone(pr,y)==='bad') return y; }
   }catch(e){}
   return BASE_YEAR+1;
 }
@@ -6874,7 +6889,7 @@ function sajuCompat(me,other,rel){
     else{s-=_love?(_in?8:6):(_in?22:16);R.push(_in?`상대의 ${EL[b].name}${iga(EL[b].name.charAt(0))} 네 ${EL[a].name}${eul(EL[a].name.charAt(0))} 눌러. 기운이 소모되기 쉬움`:`네 ${EL[a].name}${iga(EL[a].name.charAt(0))} 상대의 ${EL[b].name}${eul(EL[b].name.charAt(0))} 눌러. 네가 답답함을 느끼기 쉬움`);}
   }
   // 일간 천간합
-  if(inPairs(STEMHAP,me.p.ds,other.p.ds)){s+=10;R.push(rel==='work'?`일간이 천간합, 말 안 해도 호흡이 맞는 파트너 기운`:rel==='friend'?`일간이 천간합, 말 안 해도 통하는 짝꿍 기운`:`일간이 천간합, 자연스레 끌리는 짝의 기운`);}
+  if(inPairs(STEMHAP,me.p.ds,other.p.ds)){s+=(rel||'love')==='love'?16:10;   /* 궁합 2차 R2: 연인 천간합은 상생과 같은 자리 */R.push(rel==='work'?`일간이 천간합, 말 안 해도 호흡이 맞는 파트너 기운`:rel==='friend'?`일간이 천간합, 말 안 해도 통하는 짝꿍 기운`:`일간이 천간합, 자연스레 끌리는 짝의 기운`);}
   // 일지(배우자궁) 관계
   const ub=me.p.db, vb=other.p.db;
   if(ub===vb&&SELF_HYUNG.includes(ub)){s-=6;R.push(`일지가 같은 ${BRANCHES[ub]}인데 자형(自刑)이라, 닮은 만큼 서로의 약한 데를 건드리기 쉬움`);}
@@ -6920,6 +6935,12 @@ const REL_STORY={shengIn:"상대가 너를 키우고 북돋아 주는",shengOut:
 const FIRST_IMP={shengIn:"이 사람 곁에 있으면 마음이 놓인다",shengOut:"왠지 잘해 주고 싶다",same:"어쩐지 나랑 닮았다",keIn:"자꾸 신경 쓰이고 끌린다",keOut:"내가 챙겨 줘야 할 것 같다"};
 /* ★rel(love·friend·work)을 받는다(2026-11-17, 검증 8). 전엔 인자가 없어 세 관계의 총점·판정·하위 점수가 바이트 단위로 같았고,
    직장 「협업」 도넛이 결혼 안정 공식(배우자궁 합충 + 토·금 안정)에 라벨만 바꾼 것이었다. */
+const TOTAL_MID=57, TOTAL_SPREAD=1.5;
+/* 총점 구성 고지(궁합 검토 C3·R4) — 목록 카드·보고서 표지·맺음 장이 같은 문장을 쓴다 */
+function totalMixNote(rel){
+  const lab={friend:'의리',work:'협업'}[rel]||'혼인';
+  return `<b>총점</b>은 사주 궁합 24%, 별자리 궁합 16%, 성격 30%, ${lab} 30%를 섞은 뒤, 차이가 잘 보이게 평균(${TOTAL_MID}점) 둘레로 폭을 ${TOTAL_SPREAD}배 넓힌 값이야. 성격 점수는 명리가 아니라 별자리 원소와, 사주로 짐작한 상대의 생활 성향(외향·판단 방식 같은 겉 성향)으로 봐.`;
+}
 function compatibility(me,other,rel0){
   const R0=rel0||'love';
   const sj=sajuCompat(me,other,R0), zd=zodiacCompat(me,other);
@@ -6967,7 +6988,9 @@ function compatibility(me,other,rel0){
   }
   mar=Math.max(10,Math.min(98,Math.round(mar)));
   /* 총점 */
-  const total=Math.max(8,Math.min(98,Math.round(gunghap*0.4+per*0.3+mar*0.3)));
+  /* ★궁합 2차 R1(오너 「점수 폭을 넓힘」 2026-11-30): 섞은 값의 표준편차가 9 라 천생연분(85+)이 4,000쌍 중 0이었다.
+     순위는 그대로 두고 평균 자리(57) 둘레로 1.5배 — 연인 85+ 1.3%, 70~84 16%, 40 미만 10.6%(.claude/gptloop/_compat_dist.py bands). */
+  const total=Math.max(8,Math.min(98,Math.round(TOTAL_MID+(gunghap*0.4+per*0.3+mar*0.3-TOTAL_MID)*TOTAL_SPREAD)));
   let verdict,cls;
   if(total>=85){verdict=R0==='work'?"최고의 파트너":R0==='friend'?"평생 친구":"천생연분";cls="v-soul";} else if(total>=70){verdict="좋은 인연";cls="v-good";}
   else if(total>=55){verdict="무난";cls="v-ok";} else if(total>=40){verdict="노력 필요";cls="v-care";}
@@ -7282,9 +7305,9 @@ function compatibility(me,other,rel0){
     hae?`여기에 일지 해가 있어서, <b>제3자(친구·가족)의 말이나 사소한 오해</b>가 조용히 관계를 갉아. 남의 말보다 서로한테 직접 확인하는 습관이 필수야.`:
     (yuk||tri)?`다행히 일지는 합으로 묶여 있어서 바탕은 튼튼해. 위기가 와도 회복 탄력이 좋은 편이야.`:
     `일지엔 특별한 충·형·해가 없어서, 위기는 구조보다 <b>무심함</b>에서 와.`;
-  const badY=[]; for(let y=BAD_Y_START;y<=BAD_Y_END;y++){const se=yearGanzhi(y).el;   // 개인 연운과 같은 기준(연지)으로 통일
-    const mine=se===Ya.gi, yours=se===Yb2.gi;
-    if(mine||yours) badY.push(`<b>${y}년(${yearGanzhi(y).label})</b>: ${mine&&yours?'둘 다':mine?'너':oname}의 기신 ${EL[se].name}의 해`);}
+  const badY=[]; for(let y=BAD_Y_START;y<=BAD_Y_END;y++){   // 개인 연운과 같은 판정(yearTone, R5)
+    const mine=yearTone(me,y)==='bad', yours=yearTone(other,y)==='bad';
+    if(mine||yours) badY.push(`<b>${y}년(${yearGanzhi(y).label})</b>: ${mine&&yours?'둘 다':mine?'너':oname}한테 기신 기운이 무겁게 드는 해`);}
   const rescue=[
     `${fightRuleLine(me,other)||`싸움 규칙 만들기, ${atk(a)!==atk(b)?'쫓는 쪽은 멈추고, 숨는 쪽은 ‘언제 얘기할지’만이라도 말해 주기':'그날 싸움은 그날 끝내고, 잠자리까지 끌고 가지 않기'}`}`,
     rel==='keIn'||rel==='keOut'?'한 달에 한 번, 힘의 균형 점검, ‘요즘 누가 더 맞춰 주고 있지?’를 농담처럼이라도 꺼내기':'고마움을 소리 내서 말하기, 상생 관계의 연료는 표현이야',
@@ -7798,7 +7821,7 @@ function openCompatReport(cid){
     chapters=tmp.innerHTML;
   }
   const d=det.dataset;
-  rv.innerHTML=`<div class="rep-top"><b>${d.ric||'💞'} ${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)} 궁합 보고서</b><button class="rep-close" onclick="closeCompatReport('user')">✕ 닫기</button></div><div class="rep-body"><div class="rep-cover"><h2>${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)}</h2><div class="rc-sub">${escapeHtml(d.rsub)}</div><div class="rc-score" style="color:${scoreColor(+d.rtotal)}">${d.rtotal}<small style="font-size:16px;color:var(--muted)"> /100 · ${escapeHtml(d.rverdict)}</small></div></div>
+  rv.innerHTML=`<div class="rep-top"><b>${d.ric||'💞'} ${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)} 궁합 보고서</b><button class="rep-close" onclick="closeCompatReport('user')">✕ 닫기</button></div><div class="rep-body"><div class="rep-cover"><h2>${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)}</h2><div class="rc-sub">${escapeHtml(d.rsub)}</div><div class="rc-score" style="color:${scoreColor(+d.rtotal)}">${d.rtotal}<small style="font-size:16px;color:var(--muted)"> /100 · ${escapeHtml(d.rverdict)}</small></div><div class="rc-sub" style="font-size:12px;margin-top:6px">${totalMixNote(d.rrel)}</div></div>
       ${chapters}
       <p class="body sub" style="text-align:center;color:var(--muted);margin-top:20px">사주×자미두수×별자리 기반 · 두 사람의 명식에서 계산된 보고서야</p></div>`;
   rv.classList.add('on'); rv.scrollTop=0; document.body.style.overflow='hidden';
@@ -8578,7 +8601,7 @@ function chZwMoreNote(me,op,oname,rel){
 }
 function chClosingMore(me,op,oname,rel,r){
   const onm=escapeHtml(String(oname||''));   /* ★같은 이유(보안 감사 2026-11-24) */
-  return `<p class="body" style="margin-top:8px">여기까지 <span class="ch-total">열</span>개의 장을 같이 읽었네. 마지막으로 이 보고서를 쓰는 법을 말해 줄게. 점수는 성적표가 아니라 날씨 예보야. 비 온다는 예보를 보고 소풍을 취소하는 사람도 있지만, 우산을 챙기는 사람도 있잖아. 이 보고서의 모든 장은 우산 얘기야. 어느 달에 비가 오기 쉬운지, 서운함이 어떤 모양으로 오는지, 돈 얘기는 언제 꺼내야 하는지.</p>
+  return `<p class="body" style="margin-top:8px">여기까지 <span class="ch-total">열</span>개의 장을 같이 읽었네. 마지막으로 이 보고서를 쓰는 법을 말해 줄게. 점수는 성적표가 아니라 날씨 예보야. 비 온다는 예보를 보고 소풍을 취소하는 사람도 있지만, 우산을 챙기는 사람도 있잖아. 이 보고서의 모든 장은 우산 얘기야. 어느 달에 비가 오기 쉬운지, 서운함이 어떤 모양으로 오는지, 돈 얘기는 언제 꺼내야 하는지.</p><p class="body sub" style="font-size:12px;color:var(--muted)">※ ${totalMixNote(rel)}</p>
   ${(()=>{ try{
     /* ★마무리 장인데 이 리포트를 하나도 요약하지 않았다(2026-08-31).
        「조심할 달을 적어 둬」라고만 하고 그 달이 언제인지는 안 말했다.
@@ -8770,7 +8793,7 @@ function daeunCrossHTML(me, op, rawName, rel){
       const k=kindOf(sg.a.tone,sg.b.tone);
       const col = k==='both'?'var(--good)':k==='neither'?'var(--care)':k==='one'?'var(--ok)':'var(--muted)';
       return `<div class="info-card wide"><div class="lab" style="color:${col}">${sg.s===sg.e?sg.s:sg.s+'~'+sg.e}년 · 너 ${sg.s-me.y+1}세 / ${oname} ${sg.s-op.y+1}세</div>`
-        + `<div class="val" style="font-weight:500">너 <b>${TONE[sg.a.tone]||'평'}</b>(${sg.a.gz} ${EL[sg.a.el].name}) · ${oname} <b>${TONE[sg.b.tone]||'평'}</b>(${sg.b.gz} ${EL[sg.b.el].name})<br>${(()=>{
+        + `<div class="val" style="font-weight:500">너 <b>${TONE[sg.a.tone]||'평'}</b>(${sg.a.gz} ${elPairName(sg.a)}) · ${oname} <b>${TONE[sg.b.tone]||'평'}</b>(${sg.b.gz} ${elPairName(sg.b)})<br>${(()=>{
             const seen=saidKind[k]; saidKind[k]=1;
             if(!seen) return line(sg);
             const SHORT={both:'앞의 순풍 구간과 같은 배치야.',neither:'앞의 역풍 구간과 같은 배치야.',one:(sg.a.tone==='good'?'다시 너만 열리는 구간이야.':`다시 ${oname}만 열리는 구간이야.`),flat:'다시 평이한 구간이야.'};
@@ -9606,7 +9629,7 @@ function renderCompatList(){
         <div class="donuts">
           ${scoreDonut('총점',r.total)}${scoreDonut('성격',r.personality)}${scoreDonut('감정',r.emo)}
           ${scoreDonut('체질',r.phys)}${scoreDonut('재물',r.wealthFit)}${scoreDonut(M.donut,r.marriage)}
-        </div><p class="body sub" style="font-size:12px;color:var(--muted);margin:4px 2px 0">※ <b>총점</b>은 사주 궁합 24%, 별자리 궁합 16%, 성격 30%, ${M.donut} 30%를 섞은 값이야. 성격 점수는 명리가 아니라 별자리 원소와, 사주로 짐작한 상대의 겉 성향(외향·판단 방식)으로 봐.</p>
+        </div><p class="body sub" style="font-size:12px;color:var(--muted);margin:4px 2px 0">※ ${totalMixNote(rel)}</p>
         ${rel==='love'?'':`<p class="body sub" style="font-size:12px;color:var(--muted);margin:4px 2px 0">※ ${rel==='friend'?'<b>의리</b>는 띠·일지의 합충과 두 일간의 생극으로 본 값이야.':'<b>협업</b>은 대표 십성의 역할 짝(예: 식상→재성은 기획→성과)과 월지의 합충으로 본 값이야. 역할 짝 점수는 고전 규칙이 아니라 <b>이 앱이 정한 규칙</b>이야.'}</p>`}
         <div class="combo-box"><div class="combo-row"><span class="combo-ic">✨</span><div><b>우리 둘만의 하이라이트</b><br><span class="combo-t">${r.highlight}</span></div><p class="body sub" style="font-size:12px;color:var(--muted);margin:6px 2px 0">※ 이 점수는 <b>너에게서 본 관계</b>야. 사주에서 기운을 <b>받는 쪽</b>과 <b>주는 쪽</b>의 무게가 다르기 때문에, 상대가 자기 폰에서 너를 넣으면 <b>점수가 조금 다르게 나올 수 있어</b>. 틀린 게 아니라 보는 방향이 달라서야.</p></div><div class="combo-row warn"><span class="combo-ic">⚠️</span><div><b>우리 둘만의 주의보</b><br><span class="combo-t">${r.warning}</span></div></div></div><div style="text-align:center;margin:16px 0 4px"><button class="mychar-btn" onclick="openCompatReport(${Number(c.id)})"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h6v17H6a2 2 0 0 0-2 2z"/><path d="M20 5a2 2 0 0 0-2-2h-6v17h6a2 2 0 0 1 2 2z"/></svg> 전체 보고서 열기</button></div><p class="body sub" style="text-align:center;color:var(--muted);font-size:12px;margin:6px 0 0">두 사람의 사주·성격·감정·재물·체질·미래·자미두수·위기까지, 한 권의 보고서로.</p><div class="toolbar" style="margin-top:12px"><button class="btn ghost sm" onclick="delCompat(${Number(c.id)})">삭제</button></div></div>`;
     /* ★지연 렌더(로컬 카운슬 성능 2026-07-21): 무거운 9장은 '전체 보고서 열기'를 누를 때만 만든다.
@@ -10759,8 +10782,8 @@ function askDetailText(pr,cat,key){
   try{
     const D=ASK_DETAIL[cat]; if(!D) return '';
     const o=D.o.find(x=>x[0]===key); if(!o) return '';
-    const a=pr.dayEl, Y=yongsin(pr), ye=yearGanzhi(nowSajuYear()).el;
-    const yr=(ye===Y.yong||ye===Y.hee)?'G':(ye===Y.gi)?'B':'N';   /* askText 결론과 같은 공식 */
+    const a=pr.dayEl, Y=yongsin(pr), _yt=yearTone(pr,nowSajuYear());
+    const yr=_yt==='good'?'G':_yt==='bad'?'B':'N';   /* askText 결론과 같은 공식(yearTone, 3차 T1) */
     const ax=o[3], k= ax==='body' ? (/신강|태강|극왕/.test(pr.sinLevel)?'S':/신약|태약|극약/.test(pr.sinLevel)?'W':'M')
       : ax==='steady' ? ((a==='토'||a==='금')?'T':'F') : ((a==='목'||a==='화')?'T':'F');
     const M=askNextGoodM(pr);
@@ -10824,7 +10847,7 @@ function askText(pr,cat){
   const exC=elemExtremes(pr), displayWeak=exC.weak; // 표시 비율의 최솟값. 용신 계산의 weakEl은 보존한다.
   const NOWY=nowSajuYear();   /* ★2026 하드코딩 제거 — 캘린더/월별흐름은 new Date()를 쓰는데 상담만 2026 고정이라 해가 바뀌면 서로 다른 해를 말하게 된다 */
   const ye=yearGanzhi(NOWY).el, sip=SIPNAME(a,ye);
-  const good=(ye===Y.yong||ye===Y.hee), bad=(ye===Y.gi);
+  const _yt=yearTone(pr,NOWY), good=_yt==='good', bad=_yt==='bad';   /* R5: 연운 카드와 같은 판정 */
   const steady=(a==='토'||a==='금'), me0=day.kw[0];
   const why=good?'올해 들어온 기운이 너를 채워 주는 쪽이라 흐름이 받쳐 줘':bad?'올해 들어온 기운이 너를 흔드는 쪽이라 무리에 약한 해야':'올해 들어온 기운은 튀지 않는 중립 흐름이야';
   /* ── 개인 명반 레이어(오너 지시 2026-07-15: 상담이 사람마다 같은 답으로 느껴지던 문제 → 자미 해당 궁 주성·신강도·신살·대운을 결론/이유에 엮음). sins는 아래 '너만의 카드'와 공유(중복 선언 제거) ── */
@@ -11046,6 +11069,7 @@ const MINOR_ASK={
  job:['<b>지금은 진로의 결을 알아 가는 때야.</b> 일자리보다 좋아하는 걸 먼저 찾아.','직업은 한참 뒤의 일이지만, 지금 무엇에 오래 몰입하는지가 그대로 진로의 실마리가 돼.','이번 달에 해 보고 싶은 활동 하나(동아리·봉사·체험)를 골라 한 번 해 봐.'],
  biz:['<b>사업은 아직 네 때가 아니야.</b> 대신 뭔가를 만들어 보는 경험이 쌓여.','지금 만들어 본 작은 결과물이 나중에 네가 일하는 방식의 바탕이 돼.','용돈 안에서 해 볼 수 있는 작은 프로젝트(그림·글·만들기)를 어른과 같이 한 번 해 봐.'],
  money:['<b>지금은 모으는 습관이 먼저야.</b> 불리는 건 나중 일이야.','용돈을 어떻게 나누는지가 나중에 돈을 대하는 방식이 돼.','받는 용돈을 모을 돈·쓸 돈·하고 싶은 것 세 칸으로 나눠 한 달만 지켜 봐.'],
+ love:['<b>지금은 좋아하는 마음을 알아 가는 때야.</b> 서두를 필요 없어.','누군가를 좋아해 본 경험이 나중에 네가 사람을 아끼는 방식의 바탕이 돼.','마음이 가는 친구가 있으면 같이 하는 활동(동아리·공부 모임)부터 편하게 함께해 봐.'],
  marry:['<b>결혼은 한참 뒤의 이야기야.</b> 지금은 좋은 관계가 뭔지 알아 가는 때야.','가까운 사람과 서로를 아끼는 방식이 쌓여서 나중의 관계가 돼.','가까운 사람과 서로 바라는 것 하나씩만 말로 나눠 봐.']};
 const MINOR_WORDS=[['큰 결정(이직·결혼·창업·큰돈)','큰 결정(진로·전학·큰 지출)'],['소개팅 상대가','새로 알게 된 사람이'],['이직·결혼·창업','진로·전학']];
 function seniorAsk(pr,cat,html){try{
