@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-02.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-03.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -254,13 +254,24 @@ const PHOTO_NEG="hands, fingers, sleeveless, bare shoulders, exposed upper arms,
 /* 나이는 숫자만으로는 잘 안 붙는다. 나이대별 머리 단서를 같이 준다(실측). */
 const AGE_HAIR={
   20:"smooth face",
-  30:"faint smile lines",
-  40:"mature face",
+  30:"subtle crow's feet, natural skin texture",
+  40:"crow's feet, natural skin texture",
   50:"mature, greying temples",
   60:"grey hair, wrinkles",
   70:"white hair, deep wrinkles",
   80:"white hair, deep wrinkles",
 };
+/* ★나이대 말(2026-12-02, 오너 「융」): 「37 year old」 숫자만으로는 30대가 20대 후반으로 나왔다(실측 16명 평균 33.9세로 보임).
+   「in her late thirties」 를 따로 한 조각으로 붙이면 38.2세 · 지시 나이 오차 3.4→2.5세(.claude/gptloop/_feat gen_age).
+   서버 허용 검사는 나이 머리말을 「a N year old korean …」 한 조각으로만 받으므로 쉼표로 나눈 별도 조각으로 둔다.
+   실측한 30·40대만(50대 이상은 AGE_HAIR 의 흰머리·주름 단서가 이미 나이를 끌어올린다). */
+const AGE_PHRASE=(()=>{const o={};
+  [['m','his'],['f','her'],['x','their']].forEach(([g,pr])=>[[30,'thirties'],[40,'forties']].forEach(([d,w])=>
+    [['early',0],['mid',4],['late',7]].forEach(([p,lo])=>{o[g+(d+lo)]='in '+pr+' '+p+' '+w;})));
+  return o;})();
+function agePhrase(age,gw){ if(!(age>=30&&age<50)) return '';
+  const g=/ man$/.test(gw)?'m':(/ woman$/.test(gw)?'f':'x'), d=Math.floor(age/10)*10, r=age%10;
+  return AGE_PHRASE[g+(d+(r<4?0:r<7?4:7))]||''; }
 /* ★배경이 전원 같은 카페라 다 똑같아 보였다. 오행별로 갈라 준다. */
 /* ★SCENE_BY_EL(오행별 벽 묘사)을 지웠다(2026-09-24). 서버가 인물을 분리해 순백에
    합성하므로 벽 묘사는 <그림에 안 남는> 토큰이었다. 오너도 「배경이 그냥 단색인데?」로
@@ -714,7 +725,8 @@ function personaSpec(elKey,role,pr,refY){
   if(role!=='avoid'){ try{ const bp=bodyPalace(pr); if(bp&&FATE_SCENE_BODY[bp]) scene=FATE_SCENE_BODY[bp]; }catch(e){} }
   /* 빛: 운명=「언제」(LIGHT_EL 계절·시간대) / 피할 상대=ROLE_SCENE.avoid(한 톤 찬 빛 — 17장 🖼 줄과 같은 말) */
   const light=(role==='avoid')?(ROLE_SCENE.avoid||''):(LIGHT_EL[elKey]||'');
-  let prompt=PHOTO_BASE+', a '+age+' year old korean '+noun+', '+ageHair+', '+(build?build+', ':'')
+  const ap=(role!=='avoid')?agePhrase(age,gw):'';   /* 실측은 운명 상대만 — 피해 상대는 표정·살성 조각이 길어 77토큰을 넘는다(prompt_len) */
+  let prompt=PHOTO_BASE+', a '+age+' year old korean '+noun+', '+(ap?ap+', ':'')+ageHair+', '+(build?build+', ':'')
     +elWear+(fHair?', '+fHair:'')+look+(scene?', '+scene:'');
   /* 빛은 자리가 남을 때만(CLIP 77토큰) — 머리·색을 넣자 최악 조합이 넘쳤다. 글자 수로 어림하고 게이트(prompt_len)가 토큰으로 잰다 */
   if(light) prompt+=', '+light;
