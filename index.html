@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-03.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-03.2';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -747,7 +747,12 @@ function personaSpec(elKey,role,pr,refY){
   try{ if(!ex&&EXPR_STAGE_ON){
     if(role==='avoid'){ const S=avoidShaOf(pr); ex=S?(EXPR_AVOID_GLARE.includes(S.별)?'glare':(EXPR_AVOID_FIRM.includes(S.별)?'firm':'')):''; }
     else if(sp){ ex=EXPR_FATE_BIG.includes(sp)?'big':(EXPR_FATE_GENTLE.includes(sp)?'gentle':'firm'); } } }catch(e){ ex=''; }
-  return {prompt:prompt, seed:(seed%100000), age:age, face:face, ex:ex};
+  /* ★닮음 검사(2026-12-03, 오너 「2」): 피해 상대는 같은 사용자의 운명 상대(본문 맨 위 그림)와 같은 사람처럼 보이면 서버가 다시 그린다.
+     서버는 운명 요청의 시드로 그 그림을 찾는다 — 운명 요청에 이미 실리는 값이라 새로 보내는 개인 정보는 없다. */
+  let rs=0;
+  if(role==='avoid'){ try{ const _p=fatePick(pr), _ry=_p?(_p.past?_p.past.y:(_p.win?_p.win.y:null)):null;
+    const _f=personaSpec(fateElement(pr),'fate',pr,_ry); if(_f) rs=_f.seed; }catch(e){ rs=0; } }
+  return {prompt:prompt, seed:(seed%100000), age:age, face:face, ex:ex, rs:rs};
 }
 const EXPR_LORA_ON=true;   /* 끄면 표정 LoRA 값을 안 싣는다 — 서버 IMG_EXPR_LORA 와 같이. ★서버는 운명 웃음을 얼굴 값(fs=부부궁 주성)이 실릴 때만 건다(pair_ok) —
    FACE_STAGE_ON 을 끄면 운명 웃음도 같이 꺼진다(적대 검토 2차 기록) */
@@ -781,7 +786,7 @@ function personaUrl(sp){
   return IMG_SERVER.replace(/\/+$/,'')+'/img?prompt='+encodeURIComponent(sp.prompt)
     +'&neg='+encodeURIComponent(PHOTO_NEG)+'&seed='+sp.seed
     +(f?('&fs='+encodeURIComponent(f.fs)+'&fe='+encodeURIComponent(f.fe)+'&fb='+encodeURIComponent(f.fb)+'&fx='+f.fx):'')
-    +(sp.ex?('&ex='+sp.ex):'')
+    +(sp.ex?('&ex='+sp.ex):'')+(sp.rs?('&rs='+sp.rs):'')
     +(IMG_TOKEN?('&token='+encodeURIComponent(IMG_TOKEN)):'');
 }
 /* ★그림이 실제로 나오는가(2026-11-27 적대 검토 Z5) — 상대가 미성년이면 personaSpec 이 null 이라 그림이 없다.
