@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-03.2';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-04.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -262,7 +262,7 @@ const AGE_HAIR={
   80:"white hair, deep wrinkles",
 };
 /* ★나이대 말(2026-12-02, 오너 「융」): 「37 year old」 숫자만으로는 30대가 20대 후반으로 나왔다(실측 16명 평균 33.9세로 보임).
-   「in her late thirties」 를 따로 한 조각으로 붙이면 38.2세 · 지시 나이 오차 3.4→2.5세(.claude/gptloop/_feat gen_age).
+   「in her late thirties」 를 따로 한 조각으로 붙이면 38.2세 · 지시 나이 오차 3.4→2.5세(.claude/gptloop/상대그림_실측_2026-12/feat gen_age).
    서버 허용 검사는 나이 머리말을 「a N year old korean …」 한 조각으로만 받으므로 쉼표로 나눈 별도 조각으로 둔다.
    실측한 30·40대만(50대 이상은 AGE_HAIR 의 흰머리·주름 단서가 이미 나이를 끌어올린다). */
 const AGE_PHRASE=(()=>{const o={};
@@ -749,10 +749,10 @@ function personaSpec(elKey,role,pr,refY){
     else if(sp){ ex=EXPR_FATE_BIG.includes(sp)?'big':(EXPR_FATE_GENTLE.includes(sp)?'gentle':'firm'); } } }catch(e){ ex=''; }
   /* ★닮음 검사(2026-12-03, 오너 「2」): 피해 상대는 같은 사용자의 운명 상대(본문 맨 위 그림)와 같은 사람처럼 보이면 서버가 다시 그린다.
      서버는 운명 요청의 시드로 그 그림을 찾는다 — 운명 요청에 이미 실리는 값이라 새로 보내는 개인 정보는 없다. */
-  let rs=0;
+  let rs=0, rf='';   /* rf: 운명 상대 얼굴 값 — 서버 색인 열쇠를 시드 하나보다 넓힌다(시드 10만 칸이라 겹칠 수 있다, 2026-12-04) */
   if(role==='avoid'){ try{ const _p=fatePick(pr), _ry=_p?(_p.past?_p.past.y:(_p.win?_p.win.y:null)):null;
-    const _f=personaSpec(fateElement(pr),'fate',pr,_ry); if(_f) rs=_f.seed; }catch(e){ rs=0; } }
-  return {prompt:prompt, seed:(seed%100000), age:age, face:face, ex:ex, rs:rs};
+    const _f=personaSpec(fateElement(pr),'fate',pr,_ry); if(_f&&_f.face){ rs=_f.seed; rf=[_f.face.fs,_f.face.fe,_f.face.fb,_f.face.fx].join('|'); } }catch(e){ rs=0; rf=''; } }
+  return {prompt:prompt, seed:(seed%100000), age:age, face:face, ex:ex, rs:rs, rf:rf};
 }
 const EXPR_LORA_ON=true;   /* 끄면 표정 LoRA 값을 안 싣는다 — 서버 IMG_EXPR_LORA 와 같이. ★서버는 운명 웃음을 얼굴 값(fs=부부궁 주성)이 실릴 때만 건다(pair_ok) —
    FACE_STAGE_ON 을 끄면 운명 웃음도 같이 꺼진다(적대 검토 2차 기록) */
@@ -786,7 +786,7 @@ function personaUrl(sp){
   return IMG_SERVER.replace(/\/+$/,'')+'/img?prompt='+encodeURIComponent(sp.prompt)
     +'&neg='+encodeURIComponent(PHOTO_NEG)+'&seed='+sp.seed
     +(f?('&fs='+encodeURIComponent(f.fs)+'&fe='+encodeURIComponent(f.fe)+'&fb='+encodeURIComponent(f.fb)+'&fx='+f.fx):'')
-    +(sp.ex?('&ex='+sp.ex):'')+(sp.rs?('&rs='+sp.rs):'')
+    +(sp.ex?('&ex='+sp.ex):'')+(sp.rs&&sp.rf?('&rs='+sp.rs+'&rf='+encodeURIComponent(sp.rf)):'')
     +(IMG_TOKEN?('&token='+encodeURIComponent(IMG_TOKEN)):'');
 }
 /* ★그림이 실제로 나오는가(2026-11-27 적대 검토 Z5) — 상대가 미성년이면 personaSpec 이 null 이라 그림이 없다.
@@ -1335,18 +1335,33 @@ function followCand(pr){
       const out=[p.ys,p.ms,p.hs].filter(x=>x>=0).some(x=>helps(STEM_EL[x])) || brs.some(b=>(JIJANGGAN[b]||[]).some(x=>helps(STEM_EL[x])));
       if(!out){ const ord=['목','화','토','금','수'].filter(e=>e!==a&&e!==ins).sort((x,y)=>(pr.counts[y]||0)-(pr.counts[x]||0)||['목','화','토','금','수'].indexOf(x)-['목','화','토','금','수'].indexOf(y));
         return {kind:'종격', yong:ord[0], hee:invSheng(ord[0])===a?ord[1]:invSheng(ord[0])}; } }
+    /* ★화격(化氣格) 후보(2026-12-04, 명리 검토 궁합·상담 1차 §4 「학파 선택 — 고지」 보완). 엄격하게만:
+       ① 일간이 바로 옆 천간(월간·시간)과 천간합 ② 월지가 화신(합해서 바뀌는 오행)의 계절 ③ 쟁합·투합 없음(합 상대 천간이 둘이 아님)
+       ④ 화신을 극하는 천간이 없음 ⑤ 일간이 지장간까지 뿌리 없음. 억부 용신과 같으면 알릴 게 없으니 뺀다. */
+    const HUA={0:'토',5:'토',1:'금',6:'금',2:'수',7:'수',3:'목',8:'목',4:'화',9:'화'};
+    const mate=[p.ms,p.hs].find(x=>x>=0&&inPairs(STEMHAP,p.ds,x));
+    if(mate!==undefined){ const hua=HUA[p.ds];
+      const allSt=[p.ys,p.ms,p.hs].filter(x=>x>=0);
+      const nMate=allSt.filter(x=>x===mate).length, nDay=allSt.filter(x=>x===p.ds).length;   /* 투합: 같은 짝이 둘 · 쟁합: 일간과 같은 천간이 또 있음 */
+      const season=BRANCH_EL[p.mb]===hua;
+      const breaker=[p.ys,p.ms,p.hs].filter(x=>x>=0&&x!==mate).some(x=>STEM_EL[x]===invKe(hua));   /* 일간·합 상대는 뺀다 — 재검증 R2(2026-12-04) */
+      const rooted=brs.some(b=>(JIJANGGAN[b]||[]).some(x=>STEM_EL[x]===a));
+      if(season && nMate===1 && nDay===0 && !breaker && !rooted){
+        const Y=yongsin(pr);
+        if(Y.yong!==hua) return {kind:'화격', yong:hua, hee:invSheng(hua), hua:hua, mate:mate}; } }
   }catch(e){}
   return null;
 }
 /* 8·9장 머리 한 줄 — 따르는 격으로 읽으면 운명·피해 상대 오행이 뒤바뀌는 바로 그 자리(2026-11-30 명리 검토 2차 N1). 후보에게만 */
 function followLead(pr,role){
   const F=followCand(pr); if(!F) return '';
-  return `<p class="body sub">이 장은 2장처럼 <b>억부</b> 기준으로 골랐어. 네 명식을 ${F.kind}${euro(F.kind)} 읽으면 ${role==='avoid'?'피해야 할':'잘 맞는'} 기운이 뒤바뀌어서, 그 관법에선 ${role==='avoid'?'이 장의 처방을 반대로':'이 장의 상대를 다르게'} 봐.</p>`;
+  return `<p class="body sub">이 장은 2장처럼 <b>억부</b> 기준으로 골랐어. 네 명식을 ${F.kind}${euro(F.kind)} 읽으면 ${role==='avoid'?'피해야 할':'잘 맞는'} 기운이 ${F.kind==='화격'?'달라져서':'뒤바뀌어서'}, 그 관법에선 ${role==='avoid'?'이 장의 처방을 반대로':'이 장의 상대를 다르게'} 봐.</p>`;
 }
 function followNote(pr){
   const F=followCand(pr);
   const base=`<p class="body sub">이 리포트의 용신은 <b>억부</b>(넘치는 기운은 덜고 모자란 기운은 채우는 방식) 기준이야. 계절의 온도를 보는 조후 관법, 태어난 달의 구조를 보는 격국 관법으로 용신을 정하기도 해.</p>`;   /* 「격국으로」 는 자동 풀이 뒤에 「(…짜임새)으로」 가 돼 euro_scan 이 잡았다 */
   if(!F) return base;
+  if(F.kind==='화격') return base+`<p class="body sub">한 가지 더. 네 일간 <b>${STEMS[pr.p.ds]}</b>${iga(STEMS[pr.p.ds])} 옆자리 <b>${STEMS[F.mate]}</b>${jong(STEMS[F.mate])?'과':'와'} 합하고, 태어난 달도 <b>${EL[F.hua].name}</b>의 계절이라, 일간이 <b>${EL[F.hua].name}</b> 기운으로 바뀐 것으로 보는 <b>화격</b>${euro('화격')} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 화격은 성립을 아주 좁게 보는 학파가 많고 인정하지 않는 쪽도 있어서, 이 리포트는 억부로 풀었어.</p>`;
   return base+`<p class="body sub">한 가지 더. 네 명식은 기운이 한쪽으로 크게 쏠려 있어서, 그 쏠림을 거스르지 않고 따르는 <b>${F.kind}</b>${euro(F.kind)} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 이 리포트는 억부로 풀었고, 따르는 격으로 볼지는 학파마다 판단이 갈려.</p>`;
 }
 function yongsin(pr){
@@ -1671,6 +1686,11 @@ function zwStarsAtPal(Z,pal){const br=((Z.ming-ZW_PAL.indexOf(pal))%12+12)%12; l
 /* ★명궁 대표별의 밝기는 <그 별이 앉은 지지>로 읽는다 — 차용이면 대궁(2026-09-21, Codex 최종검토 1번).
    sbr 를 헬퍼가 돌려주게 고쳤는데(900d539) 소비처 셋(:5821 네 칸 요약 · :5965 2장 명궁 · :6640 3장 융합)이
    여전히 Z.ming/본궁 지지로 읽고 있었다. 한 함수로 모은다. 게이트는 정본에 ZW_BRIGHT[..][Z.ming] 꼴이 남는지 본다. */
+/* 출처 표의 「不得地」 8칸(앱 5단에선 함과 같은 칸) — 陷보다 한 단 위라 문장은 한 단 부드럽게(2026-12-04 검증 기록 보완).
+   index 子丑寅卯辰巳午未申酉戌亥: 태양 丑·戌 · 천동 丑·未 · 태음 午·未 · 거문 丑·未 */
+const ZW_BUDEUK={태양:[1,10],천동:[1,7],태음:[6,7],거문:[1,7]};
+function mingBudeuk(Z){ try{ const r=zwStarsAtPal(Z,'명궁'); const st=(r.stars||[]).filter(x=>ZW_STAR[x])[0];
+  return !!(st&&(ZW_BUDEUK[st]||[]).includes(r.sbr)); }catch(e){ return false; } }
 function mingBright(Z){ try{ const r=zwStarsAtPal(Z,'명궁'); const st=(r.stars||[]).filter(x=>ZW_STAR[x])[0];
   return st?((ZW_BRIGHT[st]||[])[r.sbr]||''):''; }catch(e){ return ''; } }
 function zwPartnerLine(b){ // 부부궁 별 → 끌리는 배우자상
@@ -5811,7 +5831,7 @@ function renderMyDetail(pr){
         return `<p class="body">세기와 채울 것 위에 <b>구조</b>가 하나 더 있어. 월지에서 읽은 네 격은 <b>${G.격}</b> — ${g.self}. 세기가 같은 사람끼리도 이 구조가 다르면 기운을 쓰는 순서가 달라져.</p>`;}catch(e){return '';}})()+
       (()=>{const Zs=ziwei(pr); if(!Zs||Zs.noTime) return ''; const ms=Zs.mingStars.filter(s=>ZW_STAR[s])[0]; if(!ms) return '';
         const bg=mingBright(Zs);
-        const tone={묘:'아주 밝게(묘) 빛나서 기운이 센 편이야',왕:'밝게(왕) 빛나서 힘이 좋은 편이야',득:'무난히(득) 자리 잡았어',평:'평범하게(평) 자리해 기복이 좀 있어',함:'어둡게(함) 들어서 기운을 끌어올릴 노력이 필요해'}[bg]||'자리하고 있어';
+        const tone={묘:'아주 밝게(묘) 빛나서 기운이 센 편이야',왕:'밝게(왕) 빛나서 힘이 좋은 편이야',득:'무난히(득) 자리 잡았어',평:'평범하게(평) 자리해 기복이 좀 있어',함:mingBudeuk(Zs)?'조금 어둡게(함) 들어서, 기운을 끌어올릴 노력이 조금 필요해':'어둡게(함) 들어서 기운을 끌어올릴 노력이 필요해'}[bg]||'자리하고 있어';
         const sinStrong=['신강','태강','극왕'].includes(pr.sinLevel), sinWeak=['극약','태약','신약'].includes(pr.sinLevel);
         const brStrong=['묘','왕'].includes(bg), brWeak=['함','평'].includes(bg);
         let concl;
