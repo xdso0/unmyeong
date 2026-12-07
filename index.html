@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 별자리 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-04.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-07.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -1383,7 +1383,11 @@ function yongsin(pr){
        식상으로 설기해 봐야 인성이 계속 비겁을 낳으면 밑빠진 독이다.
        15프로필 실측: 신강 5명 중 1명(비겁 2.5 < 인성 3.0, 식상 0.0)이 여기 해당했다. */
     const inS=invSheng(a), jae=KE[a], sik=SHENG[a], gwan=invKe(a);
-    if((pr.counts[inS]||0) > (pr.counts[a]||0)) yong = jae;              // 신강의 원인이 인성 — 재극인
+    /* 3차 재검증 S3(오너 결정 2026-12-07 「기준 전부 맞춤」): 인중 판정을 일간 뺀 십성 비중(isInJung)으로 —
+       11장 wealthType·13장 ⑤ 와 같은 자. 글자 수 비교는 일간 한 자가 늘 비겁 쪽에 들어가 동률이 빠졌고,
+       인중인데 용신이 관성(관생인 — 인수 태과에 기피)인 사람이 3.3% 생겼다. sip 이 없는 부분 객체만 옛 자. */
+    const _inJ = pr.sip ? isInJung(pr) : ((pr.counts[inS]||0) > (pr.counts[a]||0));
+    if(_inJ) yong = jae;              // 신강의 원인이 인성 — 재극인
     else yong = (pr.counts[sik]||0)>=(pr.counts[gwan]||0) ? sik : gwan;  // 원인이 비겁 — 설기 or 극
   }
   else yong = pr.weakEl;                                        // 중화 → 가장 옅은 오행 보완(조후 아님 — johu() 는 따로, 검증 E3)
@@ -2739,7 +2743,7 @@ function careerDetail(pr){
     const org = gwan>=25 && gwan>bi
       ? `<b>조직 쪽</b>이야. 관성이 <b>${gwan}%</b>로 <b>비겁(${bi}%)보다 앞서</b>서 <b>자리와 규칙이 있을 때 힘이 나와</b>. 직함이 생기면 사람이 달라지는 유형이고, 반대로 아무도 안 보는 자유 상태에선 오히려 늘어져. 독립하더라도 <b>고객·마감·파트너처럼 나를 붙잡아 줄 구조</b>를 스스로 만들어 둬야 굴러가.`
       : bi>=30 && bi>gwan
-      ? `<b>독립 쪽</b>이야. 비겁이 <b>${bi}%</b>로 두꺼워서 <b>남 밑에서 오래 못 버텨</b>. 지시받는 것 자체가 소모라, 조직에 있어도 재량이 큰 자리라야 해. 다만 혼자 다 하려다 넓히지 못하는 게 함정이니, <b>동업이나 팀</b>이 답인 경우가 많아.`
+      ? `<b>독립 쪽</b>이야. 비겁이 <b>${bi}%</b>로 두꺼워서 <b>남 밑에서 오래 못 버텨</b>. 지시받는 것 자체가 소모라, 조직에 있어도 재량이 큰 자리라야 해. 다만 혼자 다 하려다 넓히지 못하는 게 함정이니, <b>역할이 갈린 팀</b>이나 사람을 쓰는 구조가 답인 경우가 많아.${jae<15?` 대신 <b>동업·보증</b>은 조심해. 비겁이 두껍고 재성이 얇으면 사람 때문에 돈이 나가기 쉬운 구조라, 같이 하더라도 <b>지분과 역할을 문서로</b> 정해 둬.`:''}`
       : sik>=30
       ? `<b>만들어 내는 쪽</b>이야. 식상이 <b>${sik}%</b>로 두꺼워서 <b>결과물이 남는 일</b>에서 살아나. 조직이냐 독립이냐보다 <b>내 이름이 붙는 일인가</b>가 훨씬 중요해. 이름이 안 붙는 일은 아무리 조건이 좋아도 오래 못 해.`
       : `${[gwan,bi,sik].filter(x=>x===0).length>=1
@@ -2747,7 +2751,7 @@ function careerDetail(pr){
   : `<b>양쪽 다 가능한</b> 구조야. 관성 ${gwan}%·비겁 ${bi}%·식상 ${sik}%가 한쪽으로 크게 안 기울었거든. 유리한 대신 <b>스스로 정하지 않으면 흘러가는</b> 편이라, 30대 중반까지도 진로가 안 정해지는 경우가 있어.`} 조건보다 <b>같이 일하는 사람</b>을 기준으로 고르면 후회가 적어.`;
     /* 여기선 십성 비중으로 「조직 쪽」이라 하고, 같은 장 아래 <버는 방식>은 일간 오행으로 「자수성가·창업」이라 한다.
        9장은 직업 적성에는 「축이 둘이라 목록이 서로 달라도 이상한 게 아니야」를 두면서 이 축에는 안 뒀다(H·L 2/15). */
-    const orgBridge=(gwan>=25&&gwan>bi&&pr.dayEl==='목')
+    const orgBridge=false
       ? ` <span style="color:var(--muted)">아래 <b>버는 방식</b>에선 <b>자수성가·창업</b> 쪽에서 돈이 붙는다고 나올 텐데, 어긋난 게 아니야. 여긴 <b>십성 비중</b>(어디서 힘이 나오나)을 보고 거긴 <b>일간 오행</b>(돈이 어디서 붙나)을 봐. 겹쳐 읽으면 <b>구조를 갖춘 독립</b>이나 <b>내 이름이 붙는 조직 일</b>이 네 답이야.</span>`
       : '';
     const orgLine=`<p class="body"><b>조직이냐 독립이냐.</b> 규칙을 따르는 기운, 혼자 서는 기운, 만들어 내는 기운. 이 셋의 비중으로 봐(여기 %는 일간을 뺀 ${pr.p.hb<0?'다섯':'일곱'} 글자의 겉 기운으로 센 십성 비중이라, ${CHREF('내 사주 명식','명식')}의 오행 구성비와는 자가 달라). 네 경우엔 ${org}${orgBridge}</p>`;
@@ -3310,10 +3314,13 @@ function sinsalWhereHTML(pr){
     /* 겹침 설명을 신살마다 붙이면 같은 문장이 연달아 두세 번 나온다(A는 2연발).
        자리는 이미 항목 안에 다 적히므로 첫 번째만 설명한다. */
     let dup=0;
+    /* 명리 미검토 장 P6(2026-12-04): 귀인이 공망 지지에 앉으면 힘이 옅다고 보는 통설 — gongmang 은 있었는데 신살 풀이에 안 쓰였다 */
+    const GM=gongmang(pr), gmAt=p=>!!(GM&&GM.맞은자리.includes(p+'지'));
     const rows=keys.map(k=>{
       const pos=[...new Set(W[k])];
       const parts=pos.map(p=>{const M=PILLAR_MEAN[p], t=(SINSAL_AT[k]||{})[p];
-        return t?`<b>${M.n}</b>(${M.t})에 있어. ${t}.`:`<b>${M.n}</b>(${M.t})에 있어.`;});
+        const gm=(k==='천을귀인'||k==='문창귀인')&&gmAt(p)?' 다만 이 자리는 <b>공망</b>(비어 있는 지지)이라 도움의 힘이 <b>옅은 편</b>이야.':'';
+        return (t?`<b>${M.n}</b>(${M.t})에 있어. ${t}.`:`<b>${M.n}</b>(${M.t})에 있어.`)+gm;});
       return `<li><b>${JOSA(k,'은','는')}</b> ${parts.join(' 그리고 ')}${pos.length>1&&!dup++?' 두 자리에 겹쳐서, 한 시기에 스치는 게 아니라 반복되는 무늬야.':''}</li>`;});
     return `<p class="body" style="margin-top:12px"><b>같은 신살이어도 어디에 붙었느냐가 달라.</b> 네 기둥은 각각 인생의 다른 구간을 맡거든.</p><ul class="clean">${rows.join('')}</ul><p class="body sub">그래서 목록이 같다고 같은 사람이 아니야. <b>자리를 봐.</b></p>`;
   }catch(e){ return ''; }
@@ -3963,8 +3970,8 @@ const REL_DEEP={
 /* ★일간 오행 5종 -> 천간 10종(2026-09-22). 같은 목이어도 큰 나무와 덩굴은 돈이 붙는
    자리가 다르다. 사용처 한 곳이라 갈아 끼운다. 원문 다섯은 맞는 천간에 그대로 둔다. */
 const MONEY_DO={
- 갑:["수입 파이프를 하나 더 만들어(부업·사이드). 네 돈은 '벌리는 판'을 키울 때 붙어","자기계발·사업 계획이 있다면 필요한 비용과 감당 가능한 손실부터 따로 적어 봐. 목돈 배분은 사주가 아니라 실제 재무 상황을 기준으로 정해","투자는 네가 아는 분야·산업에만"],
- 을:["여러 갈래로 조금씩 — 네 돈은 한 판을 키우기보다 갈래를 늘릴 때 안정돼","가짓수를 세는 습관을 들여. 금액보다 개수가 네 지출을 정한다","오래 거래한 곳·오래 쓴 것에서 할인과 신용이 붙는 타입"],
+ 갑:["새 판에 마음이 먼저 가는 결이라, 벌이를 넓히고 싶을 땐 본업을 흔들지 않는 작은 크기부터 시험해 봐","자기계발·사업 계획이 있다면 필요한 비용과 감당 가능한 손실부터 따로 적어 봐. 목돈 배분은 사주가 아니라 실제 재무 상황을 기준으로 정해","투자는 네가 아는 분야·산업에만"],
+ 을:["가짓수가 느는 결이라, 갈래를 하나 더하기 전에 지금 갈래가 몇 개인지부터 세어 봐","가짓수를 세는 습관을 들여. 금액보다 개수가 네 지출을 정한다","오래 거래한 곳·오래 쓴 것에서 할인과 신용이 붙는 타입"],
  병:["월급날 자동이체로 먼저 떼(네 지갑은 기분에 약해)","소비 대신 경험에 쓴 돈은 아깝지 않게 회수되는 타입, 단 한도를 정하고","보너스·상여는 절반 무조건 격리"],
  정:["남에게 쓰는 돈에 상한을 정해 둬. 네 지출은 인심에서 새","작게 오래 가는 구조가 맞아. 큰 한 번보다 매달 같은 금액","빌려주는 대신 <줘도 되는 금액>을 정하면 관계도 돈도 지켜져"],
  무:["네 강점은 축적. 적금·연금 같은 '쌓이는 구조'를 크게 가져가","부동산·실물처럼 눈에 보이는 자산이 마음도 수익도 안정적","1년에 한 번은 굴리는 공부(안 하면 물가 오르는 만큼 손해 봐)"],
@@ -4362,13 +4369,73 @@ const CAREER={
   수:"연구·기획·콘텐츠/작가·심리/상담·무역·데이터·여행, ‘사유하고 흐름을 읽는’ 분야",
 };
 /* 재물운 상세 */
-const WEALTH_STYLE={
-  목:"스스로 일 벌여 버는 자수성가형. 새 분야·창업·확장에서 돈이 붙어. 큰돈은 ‘남이 안 한 걸 먼저 한’ 데서 와.",
-  화:"버는 재주도 쓰는 재주도 화끈한 편. 사람·인기·표현으로 돈을 끌어오는데 기복이 커. 한 방보다 ‘꾸준히 버는 파이프라인’을 만들 때 재물이 안정돼.",
-  토:"차곡차곡 모으는 축재형. 부동산·실물·저축 같은 묵직한 자산이랑 인연이 깊고, 한번 모으면 잘 지켜. 돈은 ‘오래 들고 가는 자산’에서 불어.",
-  금:"계획적으로 관리하는 정통 재물형. 전문성·자격·기술로 안정적 고수입을 만들고 새는 돈이 적어. 큰돈은 ‘정밀한 판단이랑 타이밍’에서 와.",
-  수:"흐름을 읽어 기회를 잡는 유동 재물형. 정보·투자·트렌드로 돈을 굴리는데 변동성이 커. 분산이랑 원칙을 지키면 ‘남보다 빠른 포착’이 재물이 돼.",
+/* ★버는 방식은 십성 구조로 판정한다(명리 미검토 장 P4, 오너 결정 2026-12-04).
+   전엔 일간 오행 한 글자(WEALTH_STYLE·WEALTH_INVEST·WEALTH_KW·DOMAIN_NOTE.social)로 정해서
+   신약·재성 기신인 사람(1990-09-16 여)도 「자수성가·창업·성장주·리더」를 받아 같은 장 「조직 쪽」과 부딪혔다(2,000명 중 11.6%).
+   통설(식신생재·재다신약·군겁쟁재·인중신강)대로 재성·식상·비겁·관성·인성 비중과 신강약·용신에서 고른다.
+   판정 기준은 yongsin(재다신약 = 신약인데 용신이 비겁)·shadowReport ⑤(인중 = 인성 > 비겁)·careerDetail(비겁 30%·재성 15%)과 같은 자다.
+   saver = 궁합 돈 성향 분류(지키는 쪽 / 기회를 좇는 쪽) — 궁합 점수·문구도 이 한 자를 쓴다. */
+function isInJung(pr){ if(!/신강|태강|극왕/.test(pr.sinLevel||'')) return false; const P=sipPct(pr); return P['인성']>P['비겁']; }
+function sipPct(pr){ const sp=pr.sip||{}, all=SIP_ORDER.reduce((a,k)=>a+(sp[k]||0),0)||1, o={};
+  SIP_ORDER.forEach(k=>{ o[k]=Math.round((sp[k]||0)/all*100); }); return o; }
+function wealthType(pr){
+  const P=sipPct(pr), lv=pr.sinLevel||'';
+  if(/신약|태약|극약/.test(lv)){
+    if(yongsin(pr).yong===pr.dayEl) return '재다신약';
+    return P['관성']>=P['식상'] ? '관인' : '설기';
+  }
+  if(/신강|태강|극왕/.test(lv)){
+    /* 재검증 Q3: 인중은 일간을 뺀 십성 비중(인성 > 비겁)으로 — 2장 STRENGTH_CAUSE(sipTop)·13장 ⑤와 같은 자.
+       글자 수 비교(counts, 일간 포함)는 일간 한 자가 늘 비겁 쪽에 들어가 동률이 빠졌다(1980-08-07 인성 57% → 사업형). */
+    if(isInJung(pr)) return '인중';
+    /* 식상이 30% 이상이면 비겁이 식상으로 빠지는 구조라 군겁쟁재로 보지 않는다(재검증 3절) */
+    /* 3차 재검증 S4: 재성 15% 한 줄로는 비겁 60%·재성 27% 같은 전형적 군겁쟁재가 사업형으로 갔다 */
+    if(P['비겁']>=30 && (P['재성']<15 || P['비겁']>=2*P['재성']) && P['식상']<30) return '군겁';
+    /* 재검증 Q2: 사업형은 신왕재왕(재성 15% 이상)만. 재성이 얕으면 신왕관왕 → 조직형, 그 밖은 기술형(신왕무재) */
+    if(P['재성']>=15) return P['식상']>=15 ? '식상생재' : '신강재';
+    if(P['관성']>=25 && P['관성']>P['비겁']) return '관인';
+    return '무재';
+  }
+  return (P['식상']>=15&&P['재성']>=15) ? '식상생재' : '중화';
+}
+const WEALTH_TYPE={
+  식상생재:{style:"재주가 결과물이 되고 그게 돈이 되는 식신생재형. 만든 것·가르친 것·팔 수 있는 기술에서 돈이 붙어. 큰돈은 ‘내 이름이 붙은 결과물’이 쌓일 때 와.",
+    invest:"본업 수익화가 먼저야(내 기술·콘텐츠·상품). 투자는 그다음, 적립식·분산으로 단순하게.",
+    kw:['다재','개척','기획','매력'], saver:false},
+  신강재:{style:"스스로 판을 벌여 버는 사업형. 기운이 세서 재물을 직접 쥐고 다룰 힘이 있고, 새 분야·확장에서 돈이 붙어. 큰돈은 ‘남이 안 한 걸 먼저 한’ 데서 와.",
+    invest:"자기사업·성장 자산에 무게를 실을 수 있는 구조야. 단, 비상금이랑 분산을 먼저 깔고 가.",
+    kw:['개척','독립','추진력','돌파력'], saver:false},
+  군겁:{style:"벌 힘은 센데 사람 때문에 새는 군겁쟁재형. 형제·친구·동업자와 몫이 섞이면 돈이 흩어져. 재물은 ‘내 몫의 선’을 먼저 긋는 데서 남아.",
+    invest:"공동명의·동업 투자보다 혼자 관리하는 적립식·우량 자산이 맞아. 빌려주기·보증은 금액 상한을 정해 둬.",
+    kw:['독립','결단','관리'], saver:false, leak:true},
+  인중:{style:"배움·자격·문서가 돈이 되는 지식형. 아는 걸 실제로 내놓을 때 돈이 붙고, 준비만 길어지면 기회가 지나가. 재물은 ‘공부를 결과로 바꾸는 속도’에서 와.",
+    invest:"아는 분야 한두 개에 원칙 있게 들어가. 공부만 하고 실행을 미루지 않게 자동 적립을 깔아 둬.",
+    kw:['지혜','탐구','분석','기획'], saver:true},
+  재다신약:{style:"돈 기회는 많은데 감당이 버거운 재다신약형. 눈앞에 돈이 자주 보여도 혼자 다 쥐면 몸과 관계가 먼저 상해. 재물은 ‘나눠 들 사람과 구조’가 있을 때 남아.",
+    invest:"큰 판보다 감당할 수 있는 크기로 가. 안전자산 위주 적립식, 레버리지·보증은 피해.",
+    kw:['관리','안정','보호'], saver:false, leak:true},
+  관인:{style:"조직·직함·자격 안에서 쌓는 안정 수입형. 정해진 자리와 규칙이 있을 때 힘이 나고, 꾸준한 월급·전문 자격이 재물의 바탕이 돼. 큰돈은 ‘자리가 올라갈 때’ 따라와.",
+    invest:"월급 기반 적립식·연금·우량 자산이 맞아. 남의 말 듣고 하는 단타는 이 구조와 안 맞아.",
+    kw:['원칙','관리','안정','보호'], saver:true},
+  무재:{style:"전문성·기술로 쌓는 기술형. 기운은 센데 재물 인연이 직접 붙는 구조는 아니라, ‘한 방’보다 실력이 값이 되는 자리에서 돈이 들어와. 큰돈은 ‘대체 안 되는 기술’이 쌓일 때 와.",
+    invest:"기술·자격에 먼저 쓰고, 금융 투자는 적립식·분산으로 단순하게 가. 남이 벌었다는 판을 따라가지 마.",
+    kw:['분석','탐구','원칙'], saver:true},
+  설기:{style:"재주는 많은데 체력이 먼저 닳는 재능 소모형. 잘하는 일이 많아 벌 기회는 있는데, 한꺼번에 벌이면 지쳐. 재물은 ‘작게 팔아 꾸준히’ 들어오는 구조에서 쌓여.",
+    invest:"본업 수익을 먼저 안정시키고, 투자는 손 덜 가는 적립식·분산으로 해. 여러 갈래를 동시에 벌이지 마.",
+    kw:['다재','사교','언변'], saver:false},
+  중화:{style:"어느 한쪽으로 안 쏠린 균형형. 버는 길이 하나로 정해져 있지 않아서, 고른 길에 오래 머물 때 돈이 붙어. 큰돈은 ‘한 갈래를 정하고 밀어붙인’ 시기에 와.",
+    invest:"분산 포트폴리오에 정기 리밸런싱(정해 둔 비중으로 되돌리기). 한쪽에 몰기보다 고르게 가.",
+    kw:['안정','관리','기획'], saver:true},
 };
+const wealthLeak=pr=>!!WEALTH_TYPE[wealthType(pr)].leak;
+const wealthStyle=pr=>WEALTH_TYPE[wealthType(pr)].style, wealthInvest=pr=>WEALTH_TYPE[wealthType(pr)].invest, wealthSaver=pr=>WEALTH_TYPE[wealthType(pr)].saver;
+/* 10장 대인 한 줄도 같은 이유로 십성(가장 큰 축)에서 — 전엔 목 일간이면 신약이어도 「리더로 신뢰받는데 너무 밀어붙이면」 */
+const SOCIAL_SIP={
+  비겁:"의리로 사람을 모으는데 경쟁심이 앞서면 멀어져. 이기기보다 같이 가는 쪽이 인맥을 넓혀 줘.",
+  식상:"말과 재치로 사람을 끄는데, 말이 앞서면 구설이 붙어. 한 박자 늦게 말하는 게 인맥을 지켜.",
+  재성:"실속 있는 관계를 잘 챙기는데, 계산이 보이면 마음이 멀어져. 손해 보는 자리 하나쯤은 남겨 둬.",
+  관성:"책임감으로 신뢰받는데, 체면과 평가에 묶이면 피곤해져. 편한 관계 몇 개는 일과 떼어 둬.",
+  인성:"사람들이 챙겨 주고 싶어 하는 쪽인데, 기대는 게 길어지면 관계가 한쪽으로 기울어. 받은 만큼 먼저 돌려줘."};
 /* 📈 재테크 카드는 일간 오행만 보고 「성장·확장」을 처방하고, 같은 장 본문은 신강약·재성 비중으로
    「안전」을 처방한다. 두 축을 잇는 말이 없어 한 장 안에서 정반대 지시가 나갔다(H·L·N 3/15).
    카드는 <어떤 종류>, 본문은 <얼마나 크게>라고 자리를 나눈다. (2026-08-28) */
@@ -4383,13 +4450,6 @@ function investScaleNote(pr){
     return ` <span style="color:var(--muted)">이건 <b>어떤 종류</b>를 고르라는 얘기고, <b>얼마나 크게</b>는 위 <b>감당 가능한 규모</b> 문단에서 이미 정해졌어. 거기 답이 <b>규모보다 밀도</b>였으니, 이 방향도 <b>좁게 시작해서 넓히는</b> 순서로 읽으면 돼.</span>`;
   }catch(e){ return ''; }
 }
-const WEALTH_INVEST={
-  목:"성장주·자기사업·창업 투자형. 단, 비상금이랑 분산을 먼저 깔고 가.",
-  화:"배당·임대 같은 현금흐름형 + 본인 브랜드/콘텐츠 수익화. 충동매매는 금물.",
-  토:"부동산·우량주·적립식 장기투자. 안전자산 비중을 살짝 줄여서 성장형에 분산해.",
-  금:"우량·채권·전문분야 투자에 원칙 기반 리밸런싱(비중 재조정). 과도한 절약은 경계하고.",
-  수:"분산 포트폴리오 + 손절 원칙 필수. 변동성 큰 자산은 비중을 제한해.",
-};
 /* ★일간 오행 5종 -> 천간 10종(2026-09-22). 같은 목이어도 큰 나무와 덩굴은 돈이 붙는
    자리가 다르다. 사용처 한 곳이라 갈아 끼운다. 원문 다섯은 맞는 천간에 그대로 둔다. */
 const WEALTH_CAUTION={
@@ -4406,6 +4466,8 @@ const WEALTH_CAUTION={
 };
 function wealthCapacity(pr){
   const we=KE[pr.dayEl], wel=EL[we].name, p=pr.pct[we];
+  /* 재검증 Q4: 재다신약은 재가 많은 것이지 그릇(일간이 재를 감당하는 힘)이 큰 게 아니다 */
+  if(p>=25&&/신약|태약|극약/.test(pr.sinLevel||'')) return `돈을 다루는 ${wel} 기운은 두꺼워서 돈 기회는 많이 보여. 다만 그릇은 재성의 양이 아니라 그걸 감당하는 힘이 정하는데, 네 기운이 여린 편이라 <b>다 쥐기보다 감당할 만큼</b> 쥐는 쪽이 남아.`;
   if(p>=25) return `돈을 다루는 기운에 해당하는 ${wel} 기운이 강해서, 재물 그릇이 크고 돈을 끌어오는 힘·기회가 많아. 욕심만 다스리면 큰 재물도 가능해.`;
   if(p>=12) return `재성인 ${wel} 기운이 적절해서, 노력한 만큼 안정적으로 모이는 실속형이야.`;
   return `돈을 다루는 기운인 ${wel} 기운이 옅어서, ‘한 방’보다 꾸준한 저축·전문성으로 쌓는 편이 잘 맞아. 무리한 투자보다 안전이 답이야.`;
@@ -4424,11 +4486,17 @@ function wealthYears(pr){
     return had ? `${y}년(${L}), ${shortTxt}` : `${y}년(${L}), ${full}`; };
   const _wy0=(typeof nowSajuYear==='function')?nowSajuYear(new Date()):new Date().getFullYear();   /* 6차 F1: 2026~2035 상수 → 올해부터 10년 */
   for(let y=_wy0;y<=_wy0+9;y++){ const ye=yearGanzhi(y).el, L=yearGanzhi(y).label;
-    if(ye===we) out.push((we===_gi&&yearTone(pr,y)!=='good')
+    /* 명리 미검토 장 P1(2026-12-04): 지지 한 글자로 💰 를 내서 13장 ⑦·14장(yearTone)이 역풍이라 한 해와 부딪혔다(2,000명 중 17%). */
+    const _t=yearTone(pr,y);
+    if(ye===we) out.push((we===_gi&&_t!=='good')
       ? _line(y,L,'we_gi','돈이 크게 보이는 해. 다만 네 기신이라 <b>벌리기보다 지키기</b>가 맞아 ⚠','같은 성격의 해 ⚠')
+      : _t==='bad'
+      ? _line(y,L,'we_bad','돈 들어올 자리는 보이는데 그해 기운이 역풍이라 <b>벌리기보다 지키기</b>가 맞아 ⚠','같은 성격의 해 ⚠')
       : _line(y,L,'we','재물이 직접 들어오는 해 💰','같은 성격의 해 💰'));
-    else if(ye===sik) out.push((sik===_gi&&yearTone(pr,y)!=='good')
+    else if(ye===sik) out.push((sik===_gi&&_t!=='good')
       ? _line(y,L,'sik_gi','일이 몰리는 해. 성과는 나는데 <b>소진이 같이 와</b>','같은 성격의 해')
+      : _t==='bad'
+      ? _line(y,L,'sik_bad','일은 들어오는데 그해 기운이 역풍이라 <b>성과보다 체력</b>을 먼저 챙겨','같은 성격의 해')
       : _line(y,L,'sik','노력이 돈으로 이어지는 해','같은 성격의 해'));
   }
   return out.length?out:["향후 5년은 큰 변동보다 ‘꾸준히 모으기’가 유리한 흐름이야"];
@@ -4706,7 +4774,7 @@ function yongFillLine(pr){
     const jp=jijangPct(pr.p), v=Math.round(jp[yn]||0);
     const k = v<=0?'전무' : v<10?'희박' : v<25?'보통' : '넉넉';
     const ex=elemExtremes(pr);
-    const tail = (ex.weak===yn)
+    const tail = (pr.sinLevel==='중화'&&ex.weak===yn)   /* 4차 재검증 U1: 중화가 아닌 사람(17.7%)에게도 「중화라」 가 나갔다 */
       ? ' 참고로 너는 기운이 고르게 잡힌 <b>중화</b>라, 여기서 말하는 용신은 <b>제일 옅은 칸을 채우는 보완 기운</b>이야. 중화는 원래 세기로 용신을 잡지 않고 계절·통관으로 보는 관법도 있어서, 이 장은 <b>모자란 칸을 채우는 쪽</b>으로 가볍게 읽어 줘.'
       : '';
     return `<p class="body"><b>지금 얼마나 갖고 있나.</b><b>지장간</b>까지 세면 네 용신 <b>${yn}</b>의 몫은 <b>${v}%</b> 정도야. ${YONG_FILL[k]}${tail}</p>`;
@@ -5262,18 +5330,21 @@ const LOVE_SPLIT={
   임:'표현이 <b>품는</b> 쪽이야. 상대를 넓게 받아 주는데 정작 <b>네 속은 안 보여 줘</b>. 상대는 네가 괜찮은 줄 알고, 너는 몰라 준다고 서운해져.',
   계:'표현이 <b>알아채는</b> 쪽이야. 말하기 전에 먼저 챙기는데, 그만큼 <b>상대의 미세한 변화도 다 읽혀서</b> 혼자 앞서 상처받아.',
 };
-/* 일·돈 — 같은 오행 안에서 양간·음간이 갈리는 지점 (8장) */
+/* 일·돈 — 같은 오행 안에서 양간·음간이 갈리는 지점 (8장)
+   ★명리 미검토 장 P4(오너 결정 2026-12-04): 천간 한 글자로는 <일하는 결·돈 앞의 습관>만 그린다.
+   「처음부터 크게 벌이는 쪽·돈은 규모로 벌고」 같은 버는 방식의 결론은 wealthType(십성 구조)이 낸다 —
+   신약·관성 과다인 덤프 H 가 바로 위 「조직·안정 수입형」 과 이 표의 「크게 벌이는 쪽」 을 같이 받았다. */
 const MONEY_SPLIT={
-  갑:'일에서 <b>처음부터 크게 벌이는</b> 쪽이야. 판을 세우는 데 강하고, 남 밑에서 오래 못 버텨. 돈은 <b>규모로 벌고 관리에서 새</b>.',
-  을:'일에서 <b>붙어서 오래 가는</b> 쪽이야. 눈에 안 띄어도 안 잘려. 돈은 <b>천천히 모으는 데 강하고 큰 승부에 약해</b>. 그게 단점이 아니라 네 방식이야.',
-  병:'일에서 <b>드러나야 살아나</b>. 무대·발표·영업처럼 보이는 자리에서 성과가 붙어. 돈은 <b>화끈하게 벌고 화끈하게 써</b>.',
-  정:'일에서 <b>좁고 깊게</b> 가야 살아나. 전문성·기술·오래 파는 분야가 맞아. 돈은 <b>꾸준히 들어오는 구조</b>를 만들 때 안정돼.',
-  무:'일에서 <b>버티는 게 실력</b>이야. 변동이 큰 판보다 오래 가는 조직·부동산·자산 쪽이 맞아. 돈은 <b>모으면 안 나가</b>.',
-  기:'일에서 <b>사람을 키우고 굴리는</b> 쪽이 맞아. 실무보다 조율·교육·관리에서 값이 나와. 돈은 <b>남 좋은 일 하다 새는</b> 구멍이 제일 커.',
-  경:'일에서 <b>결단이 무기</b>야. 자르고 정리하는 자리, 경쟁이 분명한 판에서 강해. 돈은 <b>한 번에 크게 움직이는</b> 방식이라 리스크 관리가 전부야.',
-  신:'일에서 <b>정밀함이 값</b>이야. 품질·디테일·심미가 걸린 분야에서 대체가 안 돼. 돈은 <b>좋은 것에 쓰는 데서</b> 제일 많이 나가.',
-  임:'일에서 <b>흐름을 만드는</b> 쪽이야. 기획·유통·연결처럼 판을 움직이는 자리가 맞아. 돈은 <b>크게 오가되 세부에서 새</b>.',
-  계:'일에서 <b>감이 자산</b>이야. 분석·상담·기획처럼 남이 못 보는 걸 읽는 자리가 맞아. 돈은 <b>불안 때문에 과하게 아끼다</b> 기회를 놓치는 쪽.',
+  갑:'일을 대하는 결이 <b>곧게 뻗는</b> 쪽이야. 한번 정한 방향은 밀고 가고, 돌아가는 길을 답답해해. 돈 앞에서도 <b>재기보다 정하는</b> 편이야.',
+  을:'일을 대하는 결이 <b>붙어서 오래 가는</b> 쪽이야. 눈에 안 띄어도 끈질기게 남아. 돈 앞에서는 <b>큰 승부보다 꾸준함</b>이 마음 편해.',
+  병:'일을 대하는 결이 <b>드러나야 살아나는</b> 쪽이야. 보이는 자리에서 기운이 올라. 돈 앞에서는 <b>쓰는 것도 화끈한</b> 편이야.',
+  정:'일을 대하는 결이 <b>좁고 깊게</b> 파는 쪽이야. 하나를 오래 붙드는 데서 실력이 나와. 돈 앞에서는 <b>들쭉날쭉보다 꾸준한 흐름</b>을 좋아해.',
+  무:'일을 대하는 결이 <b>버티는</b> 쪽이야. 변동이 큰 판보다 오래 가는 판에서 마음이 놓여. 돈 앞에서는 <b>모으면 잘 안 꺼내</b>.',
+  기:'일을 대하는 결이 <b>사람을 키우고 챙기는</b> 쪽이야. 조율·돌봄에서 값이 나와. 돈 앞에서는 <b>남 좋은 일 하다 새는</b> 구멍이 제일 커.',
+  경:'일을 대하는 결이 <b>자르고 정리하는</b> 쪽이야. 결단이 무기고 애매한 걸 못 견뎌. 돈 앞에서도 <b>한 번에 크게 움직이려는</b> 마음이 들어서 브레이크가 필요해.',
+  신:'일을 대하는 결이 <b>정밀함</b> 쪽이야. 디테일과 질에 예민해. 돈은 <b>좋은 것에 쓰는 데서</b> 제일 많이 나가.',
+  임:'일을 대하는 결이 <b>흐름을 만드는</b> 쪽이야. 판을 넓게 보고 잇는 데 강해. 돈 앞에서는 <b>큰 그림은 보는데 세부에서 새</b>.',
+  계:'일을 대하는 결이 <b>감으로 읽는</b> 쪽이야. 남이 못 보는 걸 먼저 알아채. 돈 앞에서는 <b>불안 때문에 과하게 아끼다</b> 기회를 놓치기 쉬워.',
 };
 /* again: 이 함수를 두 번째로 부르는 장(9장)인가. 두 장에서 글자까지 같은 덩이를 뺀다.
    예전엔 pr._dsSeen 플래그를 프로필 객체에 심었는데, 렌더 순서가 출력을 정하게 되고
@@ -5671,7 +5742,7 @@ function renderMyDetail(pr){
   const _Yk=yongsin(pr);
   const ds=domainScores(pr), fe=_Yk.yong, L=LUCKY[fe];   // 개운=용신(보강 기운) 기준. _Yk.hee=희신, _Yk.gi=기신(피할 것)
   const Lgi=LUCKY[_Yk.gi]||{}, Lhee=LUCKY[_Yk.hee]||{};
-  const domRow=(ic,name,key)=>`<div class="info-card wide"><div class="lab">${ic} ${name} <span style="color:var(--gold);letter-spacing:1px">${stars(ds[key])}</span></div><div class="val" style="font-weight:500">${DOMAIN_NOTE[pr.dayEl][key]}</div></div>`;
+  const domRow=(ic,name,key)=>`<div class="info-card wide"><div class="lab">${ic} ${name} <span style="color:var(--gold);letter-spacing:1px">${stars(ds[key])}</span></div><div class="val" style="font-weight:500">${key==='social'?(SOCIAL_SIP[pr.sipTop[0]]||DOMAIN_NOTE[pr.dayEl][key]):DOMAIN_NOTE[pr.dayEl][key]}</div></div>`;
   const _tacSeen=new Set();   /* 12장은 세 해를 연달아 보여 준다 — 같은 tone 이 두 번이면 앞 문장을 바꾼다 */
   const yearRow=y=>{const t=yearTotal(pr,y),lv=loveYear(pr,y);
     const g=yearGanzhi(y), Yx=yongsin(pr);
@@ -5777,27 +5848,27 @@ function renderMyDetail(pr){
                 :`분야는 <b>${fld}</b>(사주)로 잡아. 관록궁 ${z.stars[0]}의 ‘${z.tags[0]}’${PJ(z.tags[0],'은','는')} 일터에서 남에게 비치는 얼굴이고, 실제로 힘이 덜 드는 일은 사주 쪽이야.`;},
       noTime:''})+
     fuseTop(pr,'재백궁','재물',{title:'돈·돈그릇',
-      saju:`‘${s1.one}’ 기질이야. 버는 방식은 ${WEALTH_STYLE[pr.dayEl].split('.')[0]} 쪽으로 봐.`,
+      saju:`‘${s1.one}’ 기질이야. 버는 방식은 ${wealthStyle(pr).split('.')[0]} 쪽으로 봐.`,
       /* 3순환: 사주(오행 재물 결 + 십성) × 재백궁 주성 tag — 같은 쪽이면 ①, 중화면 ②(균형 그릇에 무대 결을 얹음), 아니면 ③(평소는 사주, 큰 기회 때만 자미) */
       /* ① 는 <버는 방식>끼리(WEALTH_KW), 십성 기질 일치는 ②보완으로 — 판정 입력과 설명 대상을 맞춘다(Codex 지적 3) */
-      concl:z=>{const st=WEALTH_STYLE[pr.dayEl].split('.')[0], hw=fuseHit(WEALTH_KW[pr.dayEl],z.stars), h=hw?null:fuseHit(SIP_KW[pr.sipTop[0]],z.stars);
+      concl:z=>{const st=wealthStyle(pr).split('.')[0], hw=fuseHit(WEALTH_TYPE[wealthType(pr)].kw,z.stars), h=hw?null:fuseHit(SIP_KW[pr.sipTop[0]],z.stars);
         return hw?`버는 방식(${st})에 재백궁 ${hw.star}의 ‘${hw.tag}’까지 같은 쪽이라, 평소 방식 그대로 밀어도 돼.`
              :h?`버는 방식은 사주대로(${st}) 가. 재백궁 ${h.star}의 ‘${h.tag}’${PJ(h.tag,'은','는')} 네 ‘${s1.one}’ 기질과 닿아 있어서, 돈 앞에서 <b>결정하는 태도</b>만 그 결로 나와.`
              :pr.sinLevel==='중화'?`네 돈 그릇은 균형(중화)이라 한쪽으로 안 쏠려 — 그 위에 재백궁 ${z.stars[0]}의 ‘${z.tags[0]}’${PJ(z.tags[0],'이','가')} 얹혀서, 돈이 움직이는 자리에선 그 결로 결정해.`
              :`평소 돈은 사주대로(${st}) 다뤄. 재백궁 ${z.stars[0]}의 ‘${z.tags[0]}’${PJ(z.tags[0],'은','는')} 큰 기회 앞에서만 튀어나오는 반응이라, 그때만 거기에 맞춰.`;},
       noTime:''})+
     `<p class="body">십성 가운데 <b>${pr.sipTop[0]}</b> 비중이 제일 커서, ${s1.work}</p>`+   /* 10차 J4: CAREER·WEALTH 첫 문장은 위 종합 박스에 있다 */
-    `<p class="body">${WEALTH_STYLE[pr.dayEl].split('.').slice(1).join('.').trim()} 여기까진 <b>버는 방식</b>이고, <b>쌓이는 그릇</b>은 따로 봐. ${wealthCapacity(pr)} 방식이 출렁여도 그릇이 크면 남고, 방식이 안정적이어도 그릇이 얕으면 잘 안 쌓여. 둘은 별개야.</p>`+
+    `<p class="body">${wealthStyle(pr).split('.').slice(1).join('.').trim()} 여기까진 <b>버는 방식</b>이고, <b>쌓이는 그릇</b>은 따로 봐. ${wealthCapacity(pr)} 방식이 출렁여도 그릇이 크면 남고, 방식이 안정적이어도 그릇이 얕으면 잘 안 쌓여. 둘은 별개야.</p>`+
     domainSplit(pr, MONEY_SPLIT, '일과 돈에서 갈리는 지점은 여기야.', '재성', '돈과 결과를 만드는 힘', true)+   /* 9장 = 두 번째 호출 */
     careerDetail(pr)+
     `<p class="body"><b>⚠ 돈이 새는 구멍</b>: 버는 얘기만큼 중요한 게 새는 구멍이야. ${MONEY_LEAK[pr.dayStem]||''}</p>`+
     `<div class="info-grid">`+
-    `<div class="info-card wide"><div class="lab">📈 ${ageNow(pr)<19?'돈 습관':'재테크 방향'}</div><div class="val" style="font-weight:500">${ageNow(pr)<19?'지금은 투자보다 <b>용돈을 나눠 쓰는 습관</b>이 먼저야. 모을 돈·쓸 돈·하고 싶은 것 세 칸으로 나눠 두면, 나중에 어떤 방식으로 벌든 그대로 쓰여.':WEALTH_INVEST[pr.dayEl]+investScaleNote(pr)}</div></div>`+
+    `<div class="info-card wide"><div class="lab">📈 ${ageNow(pr)<19?'돈 습관':'재테크 방향'}</div><div class="val" style="font-weight:500">${ageNow(pr)<19?'지금은 투자보다 <b>용돈을 나눠 쓰는 습관</b>이 먼저야. 모을 돈·쓸 돈·하고 싶은 것 세 칸으로 나눠 두면, 나중에 어떤 방식으로 벌든 그대로 쓰여.':wealthInvest(pr)+investScaleNote(pr)}</div></div>`+
     `<div class="info-card wide"><div class="lab">⚠ 지출 주의</div><div class="val" style="font-weight:500">${WEALTH_CAUTION[pr.dayStem]||''}</div></div>`+
     `<div class="info-card wide"><div class="lab">💵 돈이 크게 도는 시기</div><div class="val" style="font-weight:500">${wealthYears(pr).map(s=>'· '+s).join('<br>')}</div></div>`+
     `</div>`+
     `<div class="twocol" style="margin-top:12px"><div><div class="mc-section" style="color:var(--good)">💰 이렇게 하면 돈이 붙는다</div><ul class="clean">${(MONEY_DO[pr.dayStem]||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div><div><div class="mc-section" style="color:var(--bad)">🚫 이것만은 하지 마</div><ul class="clean">${(MONEY_DONT[pr.dayStem]||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`+
-    `<p class="body sub" style="font-size:14px">전부 네 일간(${EL[pr.dayEl].name})의 돈 습관에서 나온 처방이야. 특히 🚫 첫 줄이 네가 평생 반복하기 쉬운 구멍이니 그것만은 기억해.</p>`);
+    `<p class="body sub" style="font-size:14px">전부 네 일간(${EL[pr.dayEl].name})의 돈 습관에서 나온 처방이야. 특히 🚫 첫 줄이 네가 되풀이하기 쉬운 구멍이니 그것만은 기억해.</p>`);
   const noTime=(pr.tmin===undefined||pr.tmin<0);
   document.getElementById('myDetail').innerHTML =
     hashRow(selfHashtags(pr)) +
@@ -6243,9 +6314,9 @@ const EL_LACK_RISK={
 const EL_EXCESS_RISK={
  목:"일을 계속 벌여서 마무리 안 된 프로젝트가 쌓이고, 화가 나면 위로 뻗는 나무처럼 욱하는 순간이 있어.",
  화:"결정도 말도 소비도 빠르게 저지르고 나중에 수습해. 감정 기복이 크고, 에너지를 몰아 쓰다 방전되는 사이클을 반복해.",
- 토:"미련이 많아 놓아야 할 걸 계속 쥐고, 변화 앞에서 몸이 굳어. 생각이 무거워지고 몸도 잘 붓거나 정체돼.",
+ 토:"미련이 많아 놓아야 할 걸 계속 쥐고, 변화 앞에서 몸이 굳어. 생각이 무거워지고 정리를 자꾸 미루게 돼.",
  금:"비판이 앞서고 정 떼기가 빨라. 원칙에 집착해 융통성이 사라지고, 어느새 곁에 사람이 줄어 있을 수 있어.",
- 수:"생각이 생각을 낳아 실행이 늦어지고 비밀이 많아져. 우울감·무기력 쪽으로 기울기 쉬우니 몸 움직이는 루틴이 필수야."};
+ 수:"생각이 생각을 낳아 실행이 늦어지고 비밀이 많아져. 생각이 가라앉는 쪽으로 길어지기 쉬우니 몸 움직이는 루틴이 필수야."};
 const SIP_TRAP={
  비겁:"내 힘(비견·겁재)이 과하면, 고집·경쟁심이 세져 협업이 어렵고, 특히 <b>동업·돈거래에서 사람 때문에 돈이 나가는</b> 구조가 생기기 쉬워. 형제·친구랑 얽힌 돈은 처음부터 선을 긋고, ‘내가 하는 게 낫다’는 말이 잦아지면 위험 신호야.",
  식상:"표현(식신·상관)이 과하면, 말이 먼저 나가 구설에 오르기 쉽고, 윗사람·규칙이랑 부딪혀. 재주는 많은데 산만해서 하나로 못 모으는 게 함정이고, ‘옳은 말인데 아프게 하는’ 습관이 커리어의 발목을 잡을 수 있어.",
@@ -6261,6 +6332,7 @@ const GI_EFFECT={
 const SINLV_FAIL={
  강:"기운이 센 사주의 고전적인 실패는 <b>‘과속’</b>이야. 자신감이 판단을 앞질러 무리한 확장·독단 결정으로 일을 키우다 넘어져. 잘나갈 때 주변의 브레이크가 귀찮아지는 순간, 그게 제일 위험한 신호야. 큰 결정 전에 반대 의견을 일부러 들어.",
  약:"기운이 여린 사주의 고전적인 실패는 <b>‘떠맡기’</b>야. 거절 못 해서 남의 짐까지 지다 몸·마음이 먼저 상하고, 기댔던 사람·환경이 사라지면 크게 흔들려. 좋은 사람이려다 만만한 사람이 되는 것, 이걸 경계해야 해. ‘못 해요’는 이기적인 말이 아니야.",
+ 강인:"기운이 센 사주지만 그 힘이 <b>인성</b>(받는 기운)에서 왔어. 이런 구조의 고전적인 실패는 과속이 아니라 <b>‘제자리걸음’</b>이야. 배우고 준비하고 기대는 데 힘을 다 쓰고 정작 내놓지를 못해. 남이 깔아 준 판에선 잘하는데, 내 판을 벌여야 할 순간에 ‘조금만 더’로 미뤄. 준비가 80%면 시작해.",
  중:"균형 잡힌 사주의 함정은 <b>‘애매함’</b>이야. 뭐든 무난히 해내니까 절실함이 부족하고, 결정적인 순간에 어느 쪽에도 올인하지 못해 기회를 흘려보내. 남들보다 실패는 적은데 ‘한 방’도 없다면 이 구조 때문이야. 시기를 정해 하나에 몰아 봐."};
 /* ★오행 5종 -> 천간 10종(2026-09-22). 8장은 배우자궁(일지 12종)·십이운성·LOVE_SPLIT(천간)까지
    읽으면서 <연애 함정>만 일간 오행이라 갑과 을이, 임과 계가 같은 글을 받았다.
@@ -6325,7 +6397,7 @@ function shadowAxes(pr){
     const SH=(typeof sihwaPalaces==='function')?(sihwaPalaces(pr)||[]):[];
     const gi=SH.find(x=>x.화==='화기');
     if(gi){
-      out+=`<p class="body"><b>⑧ 가장 마음이 쓰이는 자리</b>: 태어난 해가 별 하나에 그림자 도장을 하나 찍어(화기라고 불러). 거기가 <b>인생에서 제일 애먹는 자리</b>야. 네 화기는 <b>${gi.별}</b>에 붙어 <b>${gi.궁}</b>(${GLOSS_KO[gi.궁]||''})에 떨어졌어. 여기선 ${HWAGI_PAL[gi.궁]||'<b>남들보다 더 오래 붙들고 더 늦게 놓아</b>'}. 나쁘다는 뜻이 아니야. 실제로 이 자리가 평생의 주제이자 결국 제일 잘하게 되는 영역이 되기도 해. 다만 <b>집착과 몰입의 구분</b>이 여기선 유난히 어렵고, 잘 안 될 때 손절이 제일 늦는 자리이기도 하지. ${ZW_PAL_SUB[gi.궁]||'이 영역'}에서 판단이 흐려진다 싶으면 <b>바깥 사람 한 명에게 물어보는 규칙</b>을 정해 둬. 이 칸에서만큼은 네 판단이 제일 안 믿을 만하거든.</p>`;
+      out+=`<p class="body"><b>⑧ 가장 마음이 쓰이는 자리</b>: 태어난 해가 별 하나에 그림자 도장을 하나 찍어(화기라고 불러). 거기가 <b>남들보다 품이 더 드는 자리</b>야. 네 화기는 <b>${gi.별}</b>에 붙어 <b>${gi.궁}</b>(${GLOSS_KO[gi.궁]||''})에 떨어졌어. 여기선 ${HWAGI_PAL[gi.궁]||'<b>남들보다 더 오래 붙들고 더 늦게 놓아</b>'}. 나쁘다는 뜻이 아니야. 실제로 이 자리가 평생의 주제이자 결국 제일 잘하게 되는 영역이 되기도 해. 다만 <b>집착과 몰입의 구분</b>이 여기선 유난히 어렵고, 잘 안 될 때 손절이 제일 늦는 자리이기도 하지. ${ZW_PAL_SUB[gi.궁]||'이 영역'}에서 판단이 흐려진다 싶으면 <b>바깥 사람 한 명에게 물어보는 규칙</b>을 정해 둬. 이 칸에선 네 판단이 다른 데보다 흔들리기 쉽거든.</p>`;
     }
     /* ② 신살의 그림자 면 */
     const sins=(typeof sinsalList==='function')?sinsalList(pr):[];
@@ -6348,14 +6420,16 @@ function shadowReport(pr){
   const gan=STEMS[pr.p.ds], Y=yongsin(pr), ex=elemExtremes(pr);
   const grp=['극약','태약','신약'].includes(pr.sinLevel)?'약':['신강','태강','극왕'].includes(pr.sinLevel)?'강':'중';
   const excess=EL_ORDER.filter(e=>pr.pct[e]>=30);
+  /* 명리 미검토 장 P3: 인성으로 센 명식(印重身强)에 「과속」 을 말해 ④ 「시작을 미루는 게 최대 함정」 과 반대였다 */
+  const fgrp=(grp==='강'&&isInJung(pr))?'강인':grp;   /* 재검증 Q3: wealthType 과 같은 자(일간 뺀 비중) */
   const badYears=[]; for(let y=BAD_Y_START;y<=BAD_Y_END;y++){if(yearTone(pr,y)==='bad') badYears.push(`${y}년(${yearGanzhi(y).label})`);}   // 연운 표(yearRow)와 같은 기준(연지) — 연간 기준이던 이원화 수정
   const s1grp=pr.sipTop[0], s1cnt=pr.sip[s1grp]||0, s1pct=Math.round(s1cnt/(SIP_ORDER.reduce((a2,k)=>a2+((pr.sip&&pr.sip[k])||0),0)||1)*100)   /* 원시 개수는 소수(2.5개)로 나와 9장의 %와 단위가 어긋났다 */;
   return `<p class="body sub" style="margin:0 0 10px">여기까진 네 빛을 봤으니, 이제 그림자를 볼 차례야. 듣기 좋은 얘기만 하는 건 반쪽짜리 풀이라서, <b>같은 명식에서 나오는 약점·리스크를 그대로</b> 적을게. 이건 ‘너는 이래서 안 돼’가 아니라, <b>미리 알면 피해 갈 수 있는 지도</b>야.</p>`+
   `<p class="body"><b>① 일간 ${gan}(${EL[pr.dayEl].name})의 그림자</b>: ${DAY_SHADOW[gan]}</p>`+
   `<p class="body"><b>② 가장 작은 기운, ${EL[ex.weak].name}(${ex.weakV}%)</b>: ${EL_LACK_RISK[ex.weak].life} 채우는 법은 ${CHREF('개운 가이드','개운')}에서 짚었어.</p>`+   /* 9차 #12 */
-  (excess.length?`<p class="body"><b>③ 넘치는 기운, ${excess.map(e=>EL[e].name).join('·')}</b>: ${excess.map(e=>`${EL[e].name} 기운이 넘치면 ${EL_EXCESS_RISK[e]}`).join(' ')} 과한 쪽은 <b>쓸 곳</b>을 만들어 주는 게 답이야.</p>`:`<p class="body"><b>③ 넘치는 기운</b>: 특별히 과한 오행은 없어. 치우침이 적다는 건 큰 강점인데, 대신 위 ②에서 짚은 작은 몫의 상징도 함께 돌아봐.</p>`)+
+  (excess.length?`<p class="body"><b>③ 넘치는 기운, ${excess.map(e=>EL[e].name).join('·')}</b>: ${excess.map(e=>`${EL[e].name} 기운이 넘치면 ${EL_EXCESS_RISK[e]}`).join(' ')} 과한 쪽은 <b>쓸 곳</b>을 만들어 주는 게 답이야.${excess.includes(Y.yong)?` 다만 <b>${EL[Y.yong].name}</b>${neun(EL[Y.yong].name)} 숨은 글자까지 세면 두껍지만 겉 글자의 균형으로는 오히려 <b>더해야 할 용신</b>이야. 여기선 그 기운을 엉뚱한 데 쓰지 말라는 뜻으로만 읽어.`:''}</p>`:`<p class="body"><b>③ 넘치는 기운</b>: 특별히 과한 오행은 없어. 치우침이 적다는 건 큰 강점인데, 대신 위 ②에서 짚은 작은 몫의 상징도 함께 돌아봐.</p>`)+
   `<p class="body"><b>④ 십성의 함정, ${SIPSUNG[s1grp].label.split(', ')[0]}(${GLOSS_KO[s1grp]||''}) 과다 주의</b>: 너 자신(일간)을 뺀 나머지 글자에선 ${s1grp} 기운이 제일 강해(${s1pct}%). 강한 기운은 곧 자주 쓰는 패턴이라, 함정도 여기서 나와. ${SIP_TRAP[s1grp]}</p>`+
-  `<p class="body"><b>⑤ ${pr.sinLevel} 사주의 실패 공식</b>: ${SINLV_FAIL[grp]}${edgeCh(pr,'fail')?' '+edgeCh(pr,'fail'):''}</p>`+   /* 9차 #15·#16: 신강약만으로는 같은 문장이었다 */
+  `<p class="body"><b>⑤ ${pr.sinLevel} 사주의 실패 공식</b>: ${SINLV_FAIL[fgrp]}${edgeCh(pr,'fail')?' '+edgeCh(pr,'fail'):''}</p>`+   /* 9차 #15·#16: 신강약만으로는 같은 문장이었다 */
   `<p class="body"><b>⑥ ${EL[Y.gi].name}, 너를 갉아먹는 것들</b>: 앞에서 본 ‘채우면 좋은 기운’과 반대로 기신은 <b>피해야 할 기운</b>이야. 너한텐 ${EL[Y.gi].name}${iga(EL[Y.gi].name.charAt(0))} 그 자리라, ${GI_EFFECT[Y.gi]}${weakGiNote(pr,'luck')}</p>`+
   (badYears.length?`<p class="body"><b>⑦ 미리 알아 둘 해</b>: <b>${badYears.join(', ')}</b>. 그 해의 기운이 네 기신 ${EL[Y.gi].name}${eul(EL[Y.gi].name.charAt(0))} 띠어서 위 ⑥의 소모가 커지기 쉬워. 큰 결정은 그해에 한 번 더 검토하고, 해마다의 흐름은 ${CHREF('시기별 운 흐름','시기 흐름')}에서 봐.</p>`
    /* ⑦ 이 조건부라 비면 ⑥ 다음이 곧장 ⑧ 이 돼 번호에 구멍이 났다(15인 중 J·K·L).
@@ -7163,14 +7237,16 @@ function compatibility(me,other,rel0){
   const _owk=(other.counts&&other.counts[me.weakEl])||0;
   const healthNote=`너한테 옅은 ${EL[me.weakEl].name} 기운을 `+(other.dayEl!==me.weakEl&&_owk>=1?`${oname} 원국이 ${_owk}자 갖고 있어서, 곁에 있으면 활력·건강 쪽으로 보탬이 돼.`:other.dayEl===me.weakEl?`${oname}${iga(oname)} 채워 줘서 활력·건강에 도움이 돼.`:`서로 채워 주려는 노력이 필요해.`);
   // 재물
-  /* ★돈 성향 분류는 하나다(검증 C2): 토·금 = 지키는 쪽, 목·화·수 = 기회를 좇는 쪽(WEALTH_STYLE 수 = 「흐름을 읽어 기회를 잡는」).
+  /* ★돈 성향 분류는 하나다(검증 C2) — 2026-12-04 P4 부터 wealthType().saver(십성 구조). 아래는 옛 기록: 토·금 = 지키는 쪽, 목·화·수 = 기회를 좇는 쪽(WEALTH_STYLE 수 = 「흐름을 읽어 기회를 잡는」).
      11장 moneyRule 과 같은 자 — 전엔 여기서 수를 어느 쪽에도 안 넣어 수+수가 「한 명은 모으고 한 명은 쓰는」이 됐다. */
-  const saver=e=>(e==='토'||e==='금'), bothSave=saver(a)&&saver(b), bothSpend=!saver(a)&&!saver(b);
-  /* 전엔 가산만 있어 바닥이 56이었다(검증 7) — 둘 다 쓰는 쪽·상극·안정 기운 부족을 깎는다 */
-  const _tg=me.pct.토+me.pct.금+other.pct.토+other.pct.금;
-  const wealthFit=cl(50+(saver(a)===saver(b)?8:2)+(harmon3?6:(rel==='keIn'||rel==='keOut')?-6:0)+(_tg>=80?8:_tg<30?-6:0)
-    +(bothSpend?-6:0));
-  const wealthCoupleNote = bothSave?"둘 다 지키는 쪽이라 모으는 속도는 빠른데, 가끔은 같이 즐기는 데도 써.":
+  const sA=wealthSaver(me), sB=wealthSaver(other), lk=(wealthLeak(me)?1:0)+(wealthLeak(other)?1:0);
+  const bothSave=sA&&sB, bothSpend=!sA&&!sB&&lk===0;   /* P4: 일간 오행 → 십성 구조(wealthType) */
+  /* 재검증 Q6·Q7(2026-12-07): 새는 구조(군겁·재다신약)는 「지키는 쪽」 이 아니다 — 하나면 −4, 둘이면 −8(군겁끼리는 서로가 겁재).
+     일간 상극은 연인의 정배(음양 다른 상극, C1 soft)면 깎지 않는다. 토+금 합 ≥80 가점(_tg, 옛 오행 자 — 66% 쌍이 받던 사실상 상수)은 뺐다.
+     기준점 50→56 은 _tg 를 빼서 내려간 평균을 맞춘 것(1,500쌍 평균 59.9 → 59.3, 새는 쌍은 최대 60 이라 「같이 모으고 같이 누리기」(65+)에 못 닿는다). */
+  const wealthFit=cl(56+(sA===sB&&lk===0?8:2)+(harmon3?6:((rel==='keIn'||rel==='keOut')&&!soft)?-6:0)
+    +(bothSpend?-6:0)+(lk===2?-8:lk===1?-4:0));
+  const wealthCoupleNote = lk ? (lk===2?"둘 다 사람이나 큰 판 때문에 돈이 새기 쉬운 구조라 같은 데서 같이 새. 통장·명의는 처음부터 나누고, 공동 지출만 한 통장에 모아.":"한쪽이 사람이나 큰 판 때문에 돈이 새기 쉬운 구조라, 공동 돈은 그 사람 혼자 결정하지 않는 규칙부터 정해 둬.") : bothSave?"둘 다 지키는 쪽이라 모으는 속도는 빠른데, 가끔은 같이 즐기는 데도 써.":
     bothSpend?"둘 다 기회를 좇는 쪽이라 돈이 들어오고 나가는 폭이 커. 공동 예산이랑 비상금 규칙 먼저 정하면 다툼 줄어.":
     "한 명은 모으고 한 명은 쓰는 편, 역할 나누면 오히려 균형 좋은 조합이야.";
   // 혼인·가족·자녀
@@ -7294,9 +7370,10 @@ function compatibility(me,other,rel0){
   const storyWealth=
     `돈을 대하는 태도에서 둘은, ${wealthGround}${wealthCoupleNote} `+
     (wealthFit>=65?`금전 가치관이 잘 맞아서 같이 모으고 같이 누리기 좋은 조합이야.`
+      :lk?`큰돈이 오갈 땐 <b>둘이 같이 정하는 규칙</b> 하나가 살림을 지켜.`   /* 3차 재검증 S1: 새는 구조 쌍에 「습관을 인정하고 균형」 이 붙었다 */
       :(bothSave||bothSpend)?`방향이 같아 편한 대신 같은 쪽으로 같이 기울기 쉬우니, 한 명은 일부러 반대편 역할을 맡아 봐.`
       :`서로 다른 소비·저축 습관을 인정하고 역할 나누면, 오히려 균형 잡힌 살림이 돼.`)+
-    ` ${oname}${neun(oname)} <b>${SIPSUNG[other.sipTop[0]].one}</b> 결을 타고나서 돈 쓰는 우선순위도 거기서 나와, ${opJaeHi?'기회를 보면 과감히 굴리는':'안정·실속을 먼저 챙기는'} 편이고.`;
+    ` ${oname}${neun(oname)} <b>${SIPSUNG[other.sipTop[0]].one}</b> 결을 타고나서 돈 쓰는 우선순위도 거기서 나와, ${wealthLeak(other)?'기회는 잘 보는데 사람이나 큰 판 때문에 새기 쉬운':wealthSaver(other)?'안정·실속을 먼저 챙기는':'기회를 보면 과감히 굴리는'} 편이고.`   /* 3차 재검증 S2: opJaeHi(재성 순위)라는 다른 자였다 */;
   const storyMarriage=
     `먼 미래를 그려 보면, ${spouseGround}${isQueer()?'법적 틀이랑 상관없이 ':''}둘이 같이 나이 들어가는 그림은 `+
     (mar>=70?`꽤 단단하고 따뜻해. `:mar>=55?`노력으로 충분히 안정될 수 있어. `:`서로 더 깊이 알아간 뒤에 그려도 안 늦어. `)+
@@ -8557,12 +8634,16 @@ function chInyeonMore(me,op,oname,rel){
   return `<p class="body">참고로 인연의 합을 볼 때 왜 하필 일간(${GLOSS_KO['일간']})끼리 보냐면, 일간이 사주 글자 중 <b>꾸미지 않은 맨얼굴의 나</b>이기 때문이야. 사회에서 쓰는 가면(월주)이나 집안의 배경(연주) 말고, 단둘이 있을 때 마주하게 되는 그 사람. 연애가 깊어질수록 결국 일간끼리 만나게 되거든.</p><p class="body">${FLOW_STORY[f](escapeHtml(oname), me.dayEl, op.dayEl)}</p><p class="body">${grow}</p><p class="body sub">인연궁합이라는 건 만나야 할 운명이었다는 도장이 아니라, 두 사람 기운의 기본 합이 순풍인지 맞바람인지 보는 거야. 합이 좋으면 덜 애써도 편하고, 합이 험하면 애쓴 만큼 단단해져. 합이 험해도 오래가는 ${rel==='work'?'동료':rel==='friend'?'친구':'커플'}도 있다고들 해. 어느 쪽이든 관계를 만드는 건 결국 두 사람의 선택이고, 사주는 그 선택이 덜 헤매게 지도를 주는 것뿐이야.</p>`;
 }
 function chWealthMore(me,op,oname){
-  const a=me.dayEl,b=op.dayEl;
-  const myS=WEALTH_STYLE[a].split('.')[0], opS=WEALTH_STYLE[b].split('.')[0];
-  return `<p class="body">${a===b
+  const tA=wealthType(me), tB=wealthType(op), sA=WEALTH_TYPE[tA].saver, sB=WEALTH_TYPE[tB].saver, lA=!!WEALTH_TYPE[tA].leak, lB=!!WEALTH_TYPE[tB].leak;
+  const myS=WEALTH_TYPE[tA].style.split('.')[0], opS=WEALTH_TYPE[tB].style.split('.')[0];
+  return `<p class="body">${tA===tB&&lA
+    ?`둘 다 돈에 대해 <b>${myS}</b> 쪽이야. 같은 구조라 서로를 잘 아는 대신 <b>같은 데서 같이 새기 쉬워</b>. 통장·명의는 처음부터 나누고, 공동 지출만 한 통장에 모아.`
+    :tA===tB
     ?`둘 다 돈에 대해 <b>${myS}</b> 스타일이야. 같은 돈 감각은 큰 축복이야, 소비 때문에 싸울 일이 적거든. 대신 같은 방향으로 같이 기울 수 있으니(둘 다 모으기만 하거나 둘 다 쓰기만 하거나), 둘의 성향과 반대되는 역할을 규칙으로 하나 만들어 둬. 모으는 커플이라면 한 달에 한 번은 계획적으로 쓰는 날을, 쓰는 커플이라면 자동이체 저축을.`
-    :((a==='토'||a==='금')===(b==='토'||b==='금'))
-    ?`큰 방향은 같아(둘 다 ${(a==='토'||a==='금')?'지키는':'기회를 좇는'} 쪽). 결만 달라서 너는 <b>${myS}</b>, ${escapeHtml(oname)}${neun(oname)} <b>${opS}</b> 쪽이야. 방향이 같으니 액수로는 덜 싸우고, 결이 다른 만큼 맡을 일을 나누기 좋아.`
+    :(lA&&lB)
+    ?`너는 <b>${myS}</b>, ${escapeHtml(oname)}${neun(oname)} <b>${opS}</b> 쪽이야. 결은 달라도 <b>둘 다 돈이 새는 길</b>이 있는 구조라, 분업보다 먼저 통장·명의를 나누고 공동 지출만 한 통장에 모아.`   /* 3차 재검증 S1 */
+    :(sA===sB&&!lA&&!lB)
+    ?`큰 방향은 같아(둘 다 ${sA?'지키는':'기회를 좇는'} 쪽). 결만 달라서 너는 <b>${myS}</b>, ${escapeHtml(oname)}${neun(oname)} <b>${opS}</b> 쪽이야. 방향이 같으니 액수로는 덜 싸우고, 결이 다른 만큼 맡을 일을 나누기 좋아.`
     :`돈에 대해 너는 <b>${myS}</b> 쪽이고, ${escapeHtml(oname)}${neun(oname)} <b>${opS}</b> 쪽이야. 돈 성향이 다른 커플은 싸움의 소재가 아니라 분업의 재료로 쓰면 최강이 돼.${(()=>{try{
   /* ★재성이 그 사람에게 <약>인지 <독>인지. 돈 얘기의 제일 큰 갈림인데 안 쓰고 있었다.
      재성 = 일간이 이기는 오행. 용신이면 벌수록 좋아지고 기신이면 벌수록 힘들어진다. */
@@ -9700,8 +9781,11 @@ function renderCompatList(){
        열기 전엔 display:none으로 숨겨 두고 복제만 하던 순수 낭비였다. cc·moneyRule 등 장 전용 계산도 여기서. */
     _reportBuilders[String(c.id)]=()=>{
       const cc=coupleCal(me,op);
-      const steadyMe=(me.dayEl==='토'||me.dayEl==='금'), steadyOp=(op.dayEl==='토'||op.dayEl==='금');
-      const moneyRule = steadyMe&&steadyOp
+      const steadyMe=wealthSaver(me), steadyOp=wealthSaver(op);   /* P4: 같은 자(wealthType) */
+      const leakMe=wealthLeak(me), leakOp=wealthLeak(op);   /* 재검증 Q6 */
+      const moneyRule = (leakMe||leakOp)
+        ? `${leakMe&&leakOp?'둘 다':(leakMe?'네 쪽이':escapeHtml(c.name)+' 쪽이')} 사람이나 큰 판 때문에 돈이 새기 쉬운 구조야. 규칙은 하나: <b>통장·명의는 나누고</b>, 공동 지출만 한 통장에 모아. 큰돈은 둘이 같이 정해.`
+        : steadyMe&&steadyOp
         ? `둘 다 지키는 쪽이라 새진 않는데 불어나지도 않아. 매달 날을 정해 소액의 ‘공격 자금’을 같이 굴려 보는 게 이 조합의 숙제야.`
         : (!steadyMe&&!steadyOp)
         ? `둘 다 기회를 좇는 쪽이라 벌 때 크게 벌고 샐 때 같이 새. 규칙 하나만 박아: 한 명이 반대하면 그 지출·투자는 무조건 보류.`
@@ -9730,7 +9814,7 @@ function renderCompatList(){
           ${sihwaCross(me,op,c.name)}
           ${gongmangCross(me,op,c.name)}
           ${chInyeonMore(me,op,c.name,rel)}${relCoreHTML(me,op,c.name,rel,'flow',r)}</div><div class="chapter"><div class="ch-h"><span class="ch-n">다섯</span><div class="ch-tt"><div class="ch-t">${rel==='love'?'재물궁합':'현실 감각'}</div><div class="ch-s">${rel==='work'?'일에서의 판단과 씀씀이':'현실 감각과 씀씀이'}</div></div></div><p class="body" >${r.storyWealth}</p><div class="info-grid">
-            ${rel==='work'?'':`<div class="info-card"><div class="lab">나의 재테크</div><div class="val" style="font-weight:500">${WEALTH_INVEST[me.dayEl]}${me.dayEl===op.dayEl?`<br><span style="color:var(--muted)">둘 다 같은 기운이라 <b>권하는 방식이 똑같아</b>. 편한 대신 <b>둘 다 같은 데서 물릴</b> 수 있으니, 한 명은 일부러 반대편을 들어 봐.</span>`:''}</div></div><div class="info-card"><div class="lab">${escapeHtml(c.name)} 님 재테크</div><div class="val" style="font-weight:500">${me.dayEl===op.dayEl?`위와 <b>같아</b>. 같은 일간 오행이라 돈을 대하는 기본값이 같거든.`:WEALTH_INVEST[op.dayEl]}</div></div>`}   
+            ${rel==='work'?'':`<div class="info-card"><div class="lab">나의 재테크</div><div class="val" style="font-weight:500">${wealthInvest(me)}${wealthType(me)===wealthType(op)?`<br><span style="color:var(--muted)">둘 다 같은 재물 구조라 <b>권하는 방식이 똑같아</b>. 편한 대신 <b>둘 다 같은 데서 물릴</b> 수 있으니, 한 명은 일부러 반대편을 들어 봐.</span>`:''}</div></div><div class="info-card"><div class="lab">${escapeHtml(c.name)} 님 재테크</div><div class="val" style="font-weight:500">${wealthType(me)===wealthType(op)?`위와 <b>같아</b>. 같은 재물 구조라 돈을 대하는 기본값이 같거든.`:wealthInvest(op)}</div></div>`}   
             ${rel==='love'?`<div class="info-card wide"><div class="lab">💡 둘만의 돈 규칙 (오행 조합 처방)</div><div class="val" style="font-weight:500">${moneyRule}</div></div>`:`<div class="info-card wide"><div class="lab">💡 ${rel==='work'?'돈이 얽힐 때의 원칙':'돈 얘기가 나올 때의 원칙'}</div><div class="val" style="font-weight:500">${rel==='work'?'업무로 만난 사이라 <b>금전은 기록으로</b> 남겨. 정산·비용은 말이 아니라 문서로 주고받는 게 관계를 지켜.':'친구 사이에 돈은 <b>빌려주는 순간 관계가 바뀐다</b>는 걸 서로 알고 있으면 돼. 빌려줄 거면 돌려받지 못해도 괜찮은 금액까지만.'}</div></div>`}</div>
           ${chWealthMore(me,op,c.name)}${relCoreHTML(me,op,c.name,rel,'money',r)}</div><div class="chapter"><div class="ch-h"><span class="ch-n">여섯</span><div class="ch-tt"><div class="ch-t">${rel==='love'?'체질궁합':'에너지 궁합'}</div><div class="ch-s">${rel==='love'?'에너지와 케미':'기운의 속도와 리듬'}</div></div></div><p class="body" >${r.storyPhys}</p><div class="info-grid">
             ${rel==='love'?((STATE.me&&STATE.me.orient==='ace')
@@ -9801,9 +9885,8 @@ function zwPalTags(pr,pal){const Z=ziwei(pr);if(!Z||Z.noTime)return null;const s
    same 자리(성격·일·돈)는 hit 있으면 ①한목소리, 없으면 ③충돌(우선표: 사주) · cross 자리(연애·대인)는 늘 ②합성.
    SIP_KW 는 ZW tag 어휘로만 적는다(실용·규율처럼 tag 에 없는 낱말은 넣어도 죽은 값이라 뺐다). */
 function fuseHit(kws,stars){try{for(const s of (stars||[])){if(!ZW_STAR[s]) continue; const t=ZW_STAR[s].tags.find(x=>(kws||[]).includes(x)); if(t) return {star:s,tag:t};} return null;}catch(e){return null;}}
-/* 돈 ① 전용(2026-10-23, Codex 지적 3): 일간 오행의 재물 방식(WEALTH_STYLE)을 ZW_STAR tag 어휘로 — 판정 입력과 화면 설명이 같은 자 */
-const WEALTH_KW={목:['개척','독립','추진력','돌파력','변화'],화:['매력','사교','열정','베풂','다재'],토:['안정','관리','재물','보호'],
- 금:['관리','분석','결단','원칙','기획'],수:['지혜','임기응변','탐구','변화','분석']};
+/* 돈 ① 전용(2026-10-23, Codex 지적 3; 2026-12-04 P4 부터 WEALTH_TYPE[..].kw): 재물 방식을 ZW_STAR tag 어휘로 — 판정 입력과 화면 설명이 같은 자 */
+/* 버는 방식의 ZW tag 어휘는 WEALTH_TYPE[..].kw 로 옮겼다(P4) */
 const SIP_KW={비겁:['독립','결단','결단력','돌파력','리더십'],식상:['다재','사교','언변','매력','개척'],재성:['재물','관리','안정'],관성:['원칙','책임감','신의','존엄'],인성:['지혜','탐구','내면','포용','보호']};
 /* 일 자리 판정 하나를 9장 종합 박스와 careerDetail 의 「자미로 겹쳐 보면」이 함께 읽는다(같은 화면 규칙 1개). 조건은 :4013 이 쓰던 GYEOK_DESC.kw ∩ 관록궁 tags 그대로. */
 function careerFuse(pr){try{const G=gyeokGuk(pr), gd=G&&GYEOK_DESC[G.격], z=zwPalTags(pr,'관록궁'); if(!gd||!z) return null;
@@ -10848,7 +10931,7 @@ function askDetailText(pr,cat,key){
     const a=pr.dayEl, Y=yongsin(pr), _yt=yearTone(pr,nowSajuYear());
     const yr=_yt==='good'?'G':_yt==='bad'?'B':'N';   /* askText 결론과 같은 공식(yearTone, 3차 T1) */
     const ax=o[3], k= ax==='body' ? (/신강|태강|극왕/.test(pr.sinLevel)?'S':/신약|태약|극약/.test(pr.sinLevel)?'W':'M')
-      : ax==='steady' ? ((a==='토'||a==='금')?'T':'F') : ((a==='목'||a==='화')?'T':'F');
+      : ax==='steady' ? (wealthSaver(pr)?'T':'F') :   /* 재검증 Q1: 본문·궁합과 같은 자(wealthType) */ ((a==='목'||a==='화')?'T':'F');
     const M=askNextGoodM(pr);
     return (o[2][yr]+' '+ASK_AXIS[ax][k]+o[4][k]).replace(/\{M\}/g,M);
   }catch(e){ return ''; }
