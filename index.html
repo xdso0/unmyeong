@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 자미두수 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-09.2';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-10.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -1057,6 +1057,20 @@ function diffNote(pr){
   ];
   return `<details class="story-method" style="margin-top:10px"><summary>다른 앱과 결과가 다를 때, 이 앱의 계산 기준</summary><ul class="clean">${li.map(([k,v])=>`<li><b>${k}</b> — ${v}</li>`).join('')}</ul></details>`;
 }
+/* 패치 51(K6): 서머타임·옛 표준시 보정으로 시지가 실제로 바뀐 사람에게만 — 다른 만세력과 시주가 다르게 나오는 까닭 */
+function birthClockFixNote(pr){
+  try{
+    if(!(pr.tmin>=0)||pr.bornKorea===false) return '';
+    const h=histTimeAdj(pr.y,pr.m,pr.d); if(!h) return '';
+    const adj=pr.tmin+h-(pr.trueSolar?32:0), hbOf=x=>Math.floor((((x%1440)+1440+60)%1440)/120);
+    const a=hbOf(adj), b=hbOf(pr.tmin); if(a===b) return '';
+    const md=pr.m*100+pr.d, y=pr.y;
+    const std=(((y>1908||(y===1908&&md>=401))&&y<1912)||((y>1954||(y===1954&&md>=321))&&(y<1961||(y===1961&&md<810))))?30:0;  /* histTimeAdj 와 같은 구간 */
+    const parts=[]; if(h-std<0) parts.push('서머타임'); if(std) parts.push('옛 표준시');
+    const mm=((adj%1440)+1440)%1440, hh=String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');
+    return `<p class="body sub birth-clock" style="font-size:13px;margin-top:6px"><b>태어난 시각을 고쳐 셌어.</b> 네가 태어난 날은 <b>${parts.join('·')}</b> 기간이${pr.trueSolar?'고 경도 보정(−32분)도 골라서':'라'} 그때 시계를 지금 기준으로 고치면 <b>${hh}</b> 무렵이고, 그래서 태어난 시간의 글자는 <b>${BRANCHES[a]}시</b> 기준이야. 보정 없이 세는 만세력에선 ${BRANCHES[b]}시로 나와서 시주가 달라 보일 수 있어.</p>`;
+  }catch(e){ return ''; }
+}
 function birthDayBoundaryNote(pr){
   if(!(pr.tmin>=0))return '';
   const c=adjustedBirthClock(pr.y,pr.m,pr.d,pr.tmin,pr.trueSolar,pr.bornKorea);
@@ -1368,8 +1382,8 @@ function followNote(pr){
   const F=followCand(pr);
   const base='';   /* 「격국으로」 는 자동 풀이 뒤에 「(…짜임새)으로」 가 돼 euro_scan 이 잡았다 */
   if(!F) return base;
-  if(F.kind==='화격') return base+`<p class="body sub">한 가지 더. 네 일간 <b>${STEMS[pr.p.ds]}</b>${iga(STEMS[pr.p.ds])} 옆자리 <b>${STEMS[F.mate]}</b>${jong(STEMS[F.mate])?'과':'와'} 합하고, 태어난 달도 <b>${EL[F.hua].name}</b>의 계절이라, 일간이 <b>${EL[F.hua].name}</b> 기운으로 바뀐 것으로 보는 <b>화격</b>${euro('화격')} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 화격은 성립을 아주 좁게 보는 학파가 많고 인정하지 않는 쪽도 있어서, 이 리포트는 억부로 풀었어.</p>`;
-  return base+`<p class="body sub">한 가지 더. 네 명식은 기운이 한쪽으로 크게 쏠려 있어서, 그 쏠림을 거스르지 않고 따르는 <b>${F.kind}</b>${euro(F.kind)} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 이 리포트는 억부로 풀었고, 따르는 격으로 볼지는 학파마다 판단이 갈려.</p>`;
+  if(F.kind==='화격') return base+`<p class="body sub">한 가지 더. 네 일간 <b>${STEMS[pr.p.ds]}</b>${iga(STEMS[pr.p.ds])} 옆자리 <b>${STEMS[F.mate]}</b>${jong(STEMS[F.mate])?'과':'와'} 합하고, 태어난 달도 <b>${EL[F.hua].name}</b>의 계절이라, 일간이 <b>${EL[F.hua].name}</b> 기운으로 바뀐 것으로 보는 <b>화격</b>${euro('화격')} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 화격은 성립을 아주 좁게 보는 학파가 많고 인정하지 않는 쪽도 있어서, 이 리포트는 억부(넘치는 기운은 덜고 모자란 기운은 채우는 방식)로 풀었어.</p>`;
+  return base+`<p class="body sub">한 가지 더. 네 명식은 기운이 한쪽으로 크게 쏠려 있어서, 그 쏠림을 거스르지 않고 따르는 <b>${F.kind}</b>${euro(F.kind)} 읽는 관법도 있어. 그렇게 보면 도움 되는 기운은 <b>${EL[F.yong].name}·${EL[F.hee].name}</b> 쪽이라 위 처방과 방향이 달라져. 이 리포트는 억부(넘치는 기운은 덜고 모자란 기운은 채우는 방식)로 풀었고, 따르는 격으로 볼지는 학파마다 판단이 갈려.</p>`;
 }
 function yongsin(pr){
   const a=pr.dayEl, lv=pr.sinLevel;
@@ -2206,6 +2220,10 @@ function shaPalaces(pr){
 const BOJWA_MEAN={문창:'글·시험·문서 운을 밝히는 별(사주 신살의 문창귀인과는 다른 체계야)',문곡:'예술·표현·말재주를 밝히는 별',
  좌보:'곁에서 돕는 사람이 붙는 별',우필:'뒤에서 밀어 주는 조력의 별',
  천괴:'낮의 귀인이야. 공적인 자리에서 어른이 끌어 주는 별',천월:'밤의 귀인이야. 사적인 자리에서 몰래 도와주는 별'};
+/* 패치 54: [{별,궁}] → 「궁에 A·B, 궁에 C」 + 끝 별에 이/가 */
+function palGroup(arr,fn){ const m={},o=[]; arr.forEach(x=>{ if(!m[x.궁]){m[x.궁]=[];o.push(x.궁);} m[x.궁].push(x); });
+  const last=m[o[o.length-1]].slice(-1)[0].별;
+  return o.map(p=>`<b>${p}</b>에 ${m[p].map(fn).join('·')}`).join(', ')+iga(last); }
 function boJwaPalaces(pr){
   try{const Z=ziwei(pr); if(!Z||Z.noTime||!Z.palByBranch) return null;
     const st=boJwaStars(pr); const res=[];
@@ -2831,7 +2849,7 @@ function samjaeStory(pr){
     const body = cur
       ? ` 올해 <b>${nowY}년</b>이 바로 <b>${JOSA(SAMJAE_STAGE[cur.i],'이야','야')}</b>. ${cur.i===0?'막 들어선 해라 <b>새로 벌이는 일</b>이 특히 안 붙어. 확장보다 정리·점검에 쓰면 손해가 훨씬 적어.':cur.i===1?'한가운데라 <b>체감이 가장 큰</b> 해야. 다만 여기까지 왔다는 건 내년이면 나간다는 뜻이기도 해. 버티는 게 전략인 구간이지.':'<b>나가는 해</b>라 후반부로 갈수록 풀려. 이 해 끝자락에 준비해 둔 게 다음 구간의 출발점이 돼.'}`
       : ` 올해 <b>${nowY}년</b>은 삼재가 <b>아니야</b>. 다음 삼재는 <b>${hits[0]?hits[0].y:'-'}년</b>(${hits[0]?SAMJAE_STAGE[hits[0].i]:''})부터 시작해.${(()=>{ if(!hits[0]) return ''; /* 그 해가 세운으로 순풍이면 「큰 결정은 그 전에」가 12장의 「미뤄 둔 결정을 이 해에 배치해」와    정면으로 부딪힌다(같은 낱말로 같은 해를 두고 반대 지시, G·H·J 3인). 바로 아래 문단이    「어긋날 땐 사주 쪽이 더 정확」이라고 정리하는데 그 앞줄이 반대 지시를 먼저 해 버렸다. (2026-08-28) */ if(yearTone(pr,hits[0].y)==='good') return ' 다만 그 해는 <b>그 해의 기운이 네 편</b>이라, 결정을 앞당기라는 뜻은 아니야. 바로 아래에서 이어 짚을게.'; if(_e!==_Y.gi) return '';   /* 9차 #14: 중립이면 아래 겹쳐 보기와 같은 말이라 뺐다 */ return (hits[0].y-nowY<=2)?' 얼마 안 남았으니 <b>큰 결정은 그 전에</b> 배치하는 게 유리해.':' 아직 여유가 있으니 <b>지금 구간에 벌일 건 벌여 두는</b> 게 맞아.';})()}`;
-    return head+body+` 삼재는 <b>통계로 증명된 게 아니고, 이 리포트의 다른 계산에도 안 들어가</b>. 저주가 아니라 ‘이 구간엔 무리한 확장을 피한다’는 <b>운영 규칙</b>으로만 써.</p>${(()=>{const Y=yongsin(pr);const tgt=hits[0]||cur;if(!tgt)return '';const _t=yearTone(pr,tgt.y), el=yearKeyEl(pr,tgt.y);const good=_t==='good';const bad=_t==='bad';const b=/신강|태강|극왕/.test(pr.sinLevel)?'강':/신약|태약|극약/.test(pr.sinLevel)?'약':'중';return `<p class="body">${(good||bad)?'여기에 <b>네 사주를 겹치면</b> 달라져.':'여기에 <b>네 사주를 겹쳐</b> 봐도 크게 바뀌진 않아.'} <b>${tgt.y}년</b>의 기운은 <b>${EL[el].name}</b>인데, ${good?`이건 네 <b>용신·희신</b> 쪽이야. 즉 <b>삼재 해인데 기운은 네 편</b>이라는 뜻이라, 남들이 말하는 삼재만큼 힘들지 않을 가능성이 커. 삼재는 띠 하나로 정해지지만 사주는 글자 전부로 정해지거든. <b>둘이 어긋날 땐 사주 쪽이 더 정확해</b>.`:bad?`이건 네 <b>기신</b> 쪽이기도 해. 삼재와 기신이 겹치는 해라 <b>이 구간만큼은 실제로 조심할 만해</b>. 새 판을 벌이기보다 지키고 정리하는 해로 쓰는 게 맞아.`:`이건 네게 <b>중립</b>인 기운이야. 삼재라는 이름만큼 특별한 해는 아니라는 뜻이니, 평소 기준대로 판단하면 돼.`} ${b==='약'?`다만 너는 기운이 <b>${JOSA(pr.sinLevel,'이라','라')}</b> 무리가 오면 체감이 큰 편이야. 이 구간엔 일정 밀도를 평소보다 한 단계 낮춰 두면 확실히 편해져.`:b==='강'?`너는 기운이 <b>${JOSA(pr.sinLevel,'이라','라')}</b> 웬만한 압박은 버티는 편이야. 문제는 버틸 수 있어서 계속 버티다 한 번에 무너지는 쪽이니, 이 구간엔 <b>스스로 브레이크를 걸어</b> 두는 게 좋아.`:`너는 기운이 <b>중화</b>라 이 구간에서도 크게 흔들리진 않아. 대신 그래서 방심하기 쉬우니 큰 계약만 한 번 더 검토해.`}</p>`;})()}`;
+    return head+body+` 삼재는 <b>통계로 증명된 게 아니야</b>. 저주가 아니라 ‘이 구간엔 무리한 확장을 피한다’는 <b>운영 규칙</b>으로만 써.</p>${(()=>{const Y=yongsin(pr);const tgt=hits[0]||cur;if(!tgt)return '';const _t=yearTone(pr,tgt.y), el=yearKeyEl(pr,tgt.y);const good=_t==='good';const bad=_t==='bad';const b=/신강|태강|극왕/.test(pr.sinLevel)?'강':/신약|태약|극약/.test(pr.sinLevel)?'약':'중';return `<p class="body">${(good||bad)?'여기에 <b>네 사주를 겹치면</b> 달라져.':'여기에 <b>네 사주를 겹쳐</b> 봐도 크게 바뀌진 않아.'} <b>${tgt.y}년</b>의 기운은 <b>${EL[el].name}</b>인데, ${good?`이건 네 <b>용신·희신</b> 쪽이야. 즉 <b>삼재 해인데 기운은 네 편</b>이라는 뜻이라, 남들이 말하는 삼재만큼 힘들지 않을 가능성이 커.`:bad?`이건 네 <b>기신</b> 쪽이기도 해. 삼재와 기신이 겹치는 해라 <b>이 구간만큼은 실제로 조심할 만해</b>. 새 판을 벌이기보다 지키고 정리하는 해로 쓰는 게 맞아.`:`이건 네게 <b>중립</b>인 기운이야. 삼재라는 이름만큼 특별한 해는 아니라는 뜻이니, 평소 기준대로 판단하면 돼.`} ${b==='약'?`다만 너는 기운이 <b>${JOSA(pr.sinLevel,'이라','라')}</b> 무리가 오면 체감이 큰 편이야. 이 구간엔 일정 밀도를 평소보다 한 단계 낮춰 두면 확실히 편해져.`:b==='강'?`너는 기운이 <b>${JOSA(pr.sinLevel,'이라','라')}</b> 웬만한 압박은 버티는 편이야. 문제는 버틸 수 있어서 계속 버티다 한 번에 무너지는 쪽이니, 이 구간엔 <b>스스로 브레이크를 걸어</b> 두는 게 좋아.`:`너는 기운이 <b>중화</b>라 이 구간에서도 크게 흔들리진 않아. 대신 그래서 방심하기 쉬우니 큰 계약만 한 번 더 검토해.`}</p>`;})()}`;
   }catch(e){ return ''; }
 }
 function moveDirection(pr){
@@ -2842,7 +2860,7 @@ function moveDirection(pr){
     /* ★첫 글자만 비교하면 토 용신(`중앙·남서쪽`)은 charAt(0)이 `중`이라 영원히 안 겹친다 (2026-08-26 수정) */
     const clash=(L.dir.includes(dj)||L.dir.includes(ss));
     /* 개인 방위(용신·기신·일지 충)는 개운 가이드 장에서 이미 다뤘다. 여기선 겹치는 부분만 짚는다. */
-    return `<p class="body"><b>이사 방위</b>는 개운 가이드 장에서 네 <b>평생 방위</b>(용신 ${JOSA(L.dir,'으로','로')} 채우고 기신 쪽은 비우기)를 이미 짚었으니, 여기선 <b>해마다 바뀌는 것</b>만 더할게. 올해(${nowY}년)는 <b>대장군방 ${dj}쪽</b>과 <b>삼살방 ${ss}쪽</b>이 공사·이사를 피하는 방향이야. 이 둘은 연지로 정해져서 <b>그 해엔 모두에게 같아</b>.</p><p class="body">${clash?`⚠️ 그런데 올해는 <b>공통으로 피하는 방위와 네 용신 방위(${L.dir})가 겹쳐</b>. 둘이 부딪히면 <b>네 사주 쪽을 우선</b>하는 게 맞아. 공통 방위는 모두에게 같은 일반 규칙이고, 용신은 너한테만 해당하는 값이니까. 그래도 마음이 걸리면 <b>시기를 미루는</b> 쪽이 방향을 바꾸는 것보다 나아.`:`올해 공통 방위와 <b>네 용신 방위(${L.dir})는 안 겹쳐</b>. 이사나 자리 이동을 계획하기엔 걸리는 게 없는 해라, 방향은 네 용신 기준으로 잡으면 돼.`}</p>`;
+    return `<p class="body"><b>이사 방위</b>는 개운 가이드 장에서 네 <b>평생 방위</b>(용신 ${JOSA(L.dir,'으로','로')} 채우고 기신 쪽은 비우기)를 이미 짚었으니, 여기선 <b>해마다 바뀌는 것</b>만 더할게. 올해(${nowY}년)는 <b>대장군방 ${dj}쪽</b>과 <b>삼살방 ${ss}쪽</b>이 공사·이사를 피하는 방향이야.</p><p class="body">${clash?`⚠️ 그런데 올해는 <b>공통으로 피하는 방위와 네 용신 방위(${L.dir})가 겹쳐</b>. 둘이 부딪히면 <b>네 사주 쪽을 우선</b>하는 게 맞아. 공통 방위는 모두에게 같은 일반 규칙이고, 용신은 너한테만 해당하는 값이니까. 그래도 마음이 걸리면 <b>시기를 미루는</b> 쪽이 방향을 바꾸는 것보다 나아.`:`올해 공통 방위와 <b>네 용신 방위(${L.dir})는 안 겹쳐</b>. 이사나 자리 이동을 계획하기엔 걸리는 게 없는 해라, 방향은 네 용신 기준으로 잡으면 돼.`}</p>`;
   }catch(e){ return ''; }
 }
 /* 택일 — 앞으로 120일 일진을 실제 계산해서 고른다 */
@@ -2850,6 +2868,22 @@ function moveDirection(pr){
    어제 무난을 셋으로 나눴는데 9칸을 3버킷으로 채우니 한 리포트 안에서
    같은 문장이 5번 나왔다(원칙 1-c: 생성기 종수 < 호출 횟수면 반복은 필연).
    단계는 12종이라 칸 수보다 많다. */
+/* 패치 50: 용신 오행이 내게 어떤 십성이냐에 따라 용신 날에 얹을 시작이 갈린다 */
+/* 패치 59: 배우자 자리(일지)와 충하는 해 — 그해 지지 오행이 나에게 어떤 십성이냐로 다툼거리가 갈린다 */
+const CHUNG_SIP={
+ 재성:'돈 문제(큰 지출·투자·빚)를',
+ 관성:'일과 자리(이직·발령·이사)를',
+ 인성:'집과 서류(집 계약·명의·문서)를',
+ 식상:'말과 각자 하고 싶은 일(말실수·잔소리)을',
+ 비겁:'친구·형제와 돈 나누는 문제를',
+};
+const START_SIP={
+ 비겁:'동업·팀 꾸리기·같이 할 사람 구하기처럼 <b>사람과 손잡는 일</b>을',
+ 식상:'발표·작품 공개·새 기획 내놓기처럼 <b>네 걸 꺼내 보이는 일</b>을',
+ 재성:'거래·가격 협상·수금처럼 <b>돈이 오가는 일</b>을',
+ 관성:'면접·승진 면담·공식 등록처럼 <b>자리가 걸린 일</b>을',
+ 인성:'시험 접수·강의 등록·자격증 공부처럼 <b>배움을 들이는 일</b>을',
+};
 const UNS_USE={
  장생:'기운이 막 트는 날이라 <b>처음 꺼내는 일</b>에 좋아. 첫 미팅, 개설, 등록.',
  목욕:'결이 흔들리는 날이라 <b>모양을 다듬는 일</b>에 맞아. 수정, 리허설, 옷·공간 정리.',
@@ -2921,7 +2955,11 @@ function goodDays(pr){
     if(!out.length) return `<p class="body"><b>택일</b>은 앞으로 120일 안에서 <b>천간 오행이 네 용신·희신이면서 네 일지와 부딪히지 않는 날</b>을 찾는 방식으로 뽑아. 그런데 이 구간엔 조건에 맞는 날이 안 나왔어. 조건을 억지로 낮춰서 아무 날이나 권하진 않을게. 시기를 조금 넓게 잡거나, 위 <b>시기별 운 흐름</b> 장의 좋은 달을 기준으로 잡는 게 나아.</p>`;
     const _useSeen={}, _sipSeen={};
     const list=out.map(x=>`<li><b>${x.m}월 ${x.d}일</b> · ${x.gz}일 · <b>${EL[x.el].name}</b>(${x.sip}) · <b>${x.uns||'-'}</b>${(UNSEONG_DESC[x.uns]&&UNSEONG_DESC[x.uns].kw)?`(${UNSEONG_DESC[x.uns].kw})`:''} 단계. ${(()=>{const a=!!_useSeen[x.use];_useSeen[x.use]=1;return a?'':x.use+'.';})()}${(()=>{/* ★십성 꼬리에도 중복 방지가 필요하다. 같은 십성 날이 여럿이면 같은 문장이 그대로 반복됐다(실측 6회). 줄 앞에 십성이 이미 찍혀 있어 빼도 정보가 안 준다. */ if(_sipSeen[x.sip]) return ''; _sipSeen[x.sip]=1; return x.sip==='인성'?' 배우거나 도움을 청하기 좋은 결이야.':x.sip==='비겁'?' 함께 움직이는 일에 힘이 붙어.':x.sip==='식상'?' 내놓고 보여 주는 일에 유리해.':x.sip==='재성'?' 숫자와 결과가 걸린 일에 맞아.':' 자리와 책임이 걸린 일에 맞아.';})()}</li>`).join('');
-    return `<p class="body"><b>택일. 앞으로 120일 안에서 고른 ${out.length}일</b>이야. 뽑는 기준은 두 가지야. ① 그날의 <b>위 글자</b>가 네게 힘이 되는 기운(<b>${EL[Y.yong].name}</b> 또는 <b>${EL[Y.hee].name}</b>)일 것. ② 그날의 <b>아래 글자</b>가 <b>${db>=0?BRANCHES[db]+"("+BRANCH_ANIMAL[db]+")":"네 일지"}</b>, 곧 네가 태어난 날의 아래 글자와 <b>정면으로 부딪히지 않을</b> 것.${avoid.length?' 부딪히는 날은 <b>앞으로 120일 중 '+avoid.length+'일</b>인데('+avoid.slice(0,3).join('·')+' 등) 그 날들은 아래 목록에서 미리 뺐어.':''}</p><ul class="clean">${list}</ul><p class="body sub">계약·면접·고백·개업처럼 <b>시작이 되는 일</b>에 얹어 봐. 다만 택일은 <b>없는 운을 만들지 않아</b>. 준비된 일의 등을 밀어 줄 뿐이고, 상대가 있는 일이면 상대 사정이 먼저야.</p>`;
+    return `<p class="body"><b>택일. 앞으로 120일 안에서 고른 ${out.length}일</b>이야. 뽑는 기준은 두 가지야. ① 그날의 <b>위 글자</b>가 네게 힘이 되는 기운(<b>${EL[Y.yong].name}</b> 또는 <b>${EL[Y.hee].name}</b>)일 것. ② 그날의 <b>아래 글자</b>가 <b>${db>=0?BRANCHES[db]+"("+BRANCH_ANIMAL[db]+")":"네 일지"}</b>, 곧 네가 태어난 날의 아래 글자와 <b>정면으로 부딪히지 않을</b> 것.${avoid.length?' 부딪히는 날은 <b>앞으로 120일 중 '+avoid.length+'일</b>인데('+avoid.slice(0,3).join('·')+' 등) 그 날들은 아래 목록에서 미리 뺐어.':''}</p><ul class="clean">${list}</ul><p class="body sub">${(()=>{const g=SIPNAME(pr.dayEl,Y.yong), en=EL[Y.yong].name;
+      const best=out.filter(x=>x.el===Y.yong&&WANG.includes(x.uns)&&!/<b>(형|육해)<\/b>/.test(x.use)).slice(0,9), _pf=best.filter(x=>WANG.indexOf(x.uns)<2); best.splice(0,best.length,...(_pf.length?_pf:best).slice(0,2));
+      if(!best.length||!START_SIP[g]) return '';
+      const dates=best.map(x=>x.m+'월 '+x.d+'일').join('·');
+      return `그중 <b>${JOSA(dates,'은','는')}</b> 용신 ${JOSA(en,'이','가')} 위에 뜨고 네 기운도 서는 날이야. 너한테 ${JOSA(en,'은','는')} <b>${JOSA(g,'이라','라')}</b>, ${START_SIP[g]} 잡기엔 이 날이 제일 좋아. `;})()}택일은 준비된 일의 등을 밀어 줄 뿐이고, 상대가 있는 일이면 상대 사정이 먼저야.</p>`;
   }catch(e){ return ''; }
 }
 function practicalSec(pr){
@@ -3080,7 +3118,7 @@ function zwAllPalaces(pr){
   try{
     const Z=ziwei(pr);
     if(!Z||Z.noTime)
-      return `<p class="body">열두 칸을 하나씩 풀려면 <b>태어난 시(時)</b>가 있어야 해. 대신 시와 무관하게 정해지는 <b>보좌성</b>(월지·연간에서 나오는 별)은 여기서 읽을 수 있어.</p>`+ziweiExtras(pr);
+      return ziweiExtras(pr);
     const SH=(typeof sihwaPalaces==='function')?(sihwaPalaces(pr)||[]):[];
     const LU=(typeof zwLucky==='function')?(zwLucky(pr)||{}):{};
     const salAt={}; ['경양','타라','화성','령성','지겁','지공'].forEach(k=>{ if(LU[k]&&LU[k].pal){ (salAt[LU[k].pal]=salAt[LU[k].pal]||[]).push(k); }});
@@ -3106,7 +3144,7 @@ function zwAllPalaces(pr){
              `<td style="padding:5px 7px;text-align:center">${x.bg||'-'}</td>`+
              `<td style="padding:5px 7px;font-size:12px">${mark||'-'}</td></tr>`;}).join('');
     const table=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">`+
-      `<thead><tr style="border-bottom:1px solid var(--line2)"><th style="padding:6px 7px;text-align:left">궁</th><th style="padding:6px 7px;text-align:left">주성</th><th style="padding:6px 7px">밝기</th><th style="padding:6px 7px;text-align:left">사화·보좌·살성</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      `<thead><tr style="border-bottom:1px solid var(--line2)"><th style="padding:6px 7px;text-align:left">궁</th><th style="padding:6px 7px;text-align:left">주성</th><th style="padding:6px 7px">밝기</th><th style="padding:6px 7px;text-align:left">사화(별에 붙는 네 가지 표식)·보좌·살성</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     /* ② 서술은 두드러진 칸만 — 고르는 기준이 사람마다 다르다 */
     const out=[]; const _gsSeen=new Set();   /* 궁마다 한 번만 붙인다 */
     const gi=info.find(x=>x.sh.some(y=>y.화==='화기'));
@@ -3213,7 +3251,7 @@ function iljuStory(pr){
     const hid=(JIJANGGAN[db]||[]).map(h=>STEMS[h]).join('·');
     const hidSip=[...new Set((JIJANGGAN[db]||[]).map(h=>tenGodName(ds, STEM_EL[h], h%2===0)).filter(Boolean))];
     const hidLine=hid?` 그리고 <b>${BRANCHES[db]}</b> 안에는 <b>${JOSA(hid,'이','가')}</b> 숨어 있어. 역할로 치면 ${hidSip.map(sipWithHint).join('·')} 쪽이야.${hidSip.length>1?'':' 겉으로 보이는 자리와 안에 든 것이 단순해서, 이 자리는 <b>보이는 대로 작동하는</b> 편이야.'}`:'';
-    return `<p class="body"><b>일주</b>부터 보자. ${pr.p.hb<0?'여섯':'여덟'} 글자 중 <b>${gz}</b>, 이 두 글자가 <b>너 자신</b>이야. 위 글자 <b>${STEMS[ds]}</b>${iga(STEMS[ds])} 나고, 아래 글자 <b>${BRANCHES[db]}</b>${jong(BRANCHES[db])?'은':'는'} <b>내가 딛고 선 자리</b>이자 <b>배우자 자리</b>지. 명리에서 사람을 볼 때 제일 먼저 보는 게 이 두 글자야.</p><p class="body">네 일지 <b>${BRANCHES[db]}</b>${jong(BRANCHES[db])?'은':'는'} 일간 <b>${STEMS[ds]}</b>에게 <b>${sipDetail}</b>, 계열로 치면 <b>${sip}</b>${GLOSS_KO[sip]?`(${GLOSS_KO[sip]})`:''}에 해당해. 즉 ${seat}${uns?` ${uns}`:''}${hidLine}</p>`;
+    return `<p class="body"><b>일주</b>부터 보자. ${pr.p.hb<0?'여섯':'여덟'} 글자 중 <b>${gz}</b>, 이 두 글자가 <b>너 자신</b>이야. 위 글자 <b>${STEMS[ds]}</b>${iga(STEMS[ds])} 나고, 아래 글자 <b>${BRANCHES[db]}</b>${jong(BRANCHES[db])?'은':'는'} <b>내가 딛고 선 자리</b>이자 <b>배우자 자리</b>지.</p><p class="body">네 일지 <b>${BRANCHES[db]}</b>${jong(BRANCHES[db])?'은':'는'} 일간 <b>${STEMS[ds]}</b>에게 <b>${sipDetail}</b>, 계열로 치면 <b>${sip}</b>${GLOSS_KO[sip]?`(${GLOSS_KO[sip]})`:''}에 해당해. 즉 ${seat}${uns?` ${uns}`:''}${hidLine}</p>`;
   }catch(e){ return ''; }
 }
 /* 천간합(天干合) — 갑기합토·을경합금·병신합수·정임합목·무계합화.
@@ -3231,7 +3269,7 @@ function stemHapStory(pr){
     const others=[['연간',p.ys],['월간',p.ms],['시간',p.hs]].filter(x=>x[1]!=null&&x[1]>=0);
     const hits=others.filter(([nm,st])=>STEMHAP.some(k=>(k[0]===ds&&k[1]===st)||(k[1]===ds&&k[0]===st)));
     if(!hits.length)
-      return `<p class="body sub"><b>천간합</b>은 없어. 위 글자끼리 성질을 바꾸는 짝이 없어서 네 기운이 그대로 나와.</p>`;
+      return '';   /* 2026-12-09: 「천간합 없음」은 17/22 공통 — 없는 건 말하지 않는다 */
     const rows=hits.map(([nm,st])=>{
       const key=[STEMS[ds],STEMS[st]].sort((a,b)=>'갑을병정무기경신임계'.indexOf(a)-'갑을병정무기경신임계'.indexOf(b)).join('');
       const M=STEMHAP_MEAN[key]||STEMHAP_MEAN[STEMS[st]+STEMS[ds]];
@@ -3384,7 +3422,7 @@ function sinsalWhereHTML(pr){
     const rows=keys.map(k=>{
       const pos=[...new Set(W[k])];
       const parts=pos.map(p=>{const M=PILLAR_MEAN[p], t=(SINSAL_AT[k]||{})[p];
-        const gm=(k==='천을귀인'||k==='문창귀인')&&gmAt(p)?' 다만 이 자리는 <b>공망</b>(비어 있는 지지)이라 도움의 힘이 <b>옅은 편</b>이야.':'';
+        const gm=(k==='천을귀인'||k==='문창귀인')&&gmAt(p)?' 다만 이 자리는 <b>공망</b>(비어 있다고 보는 자리)이라 도움의 힘이 <b>옅은 편</b>이야.':'';
         return (t?`<b>${M.n}</b>(${M.t})에 있어. ${t}.`:`<b>${M.n}</b>(${M.t})에 있어.`)+gm;});
       return `<li><b>${JOSA(k,'은','는')}</b> ${parts.join(' 그리고 ')}${pos.length>1&&!dup++?' 두 자리에 겹쳐서, 한 시기에 스치는 게 아니라 반복되는 무늬야.':''}</li>`;});
     return `<p class="body" style="margin-top:12px"><b>같은 신살이어도 어디에 붙었느냐가 달라.</b> 네 기둥은 각각 인생의 다른 구간을 맡거든.</p><ul class="clean">${rows.join('')}</ul><p class="body sub">그래서 목록이 같다고 같은 사람이 아니야. <b>자리를 봐.</b></p>`;
@@ -4367,7 +4405,7 @@ function yearMap(pr){
     const rows=ys.map(y=>{const t=yearTone(pr,y), f=[];
       if(has(W,y)&&y-pr.y+1>=19) f.push(warn(W,y)?'💵 돈(지키기)':'💵 돈'); if(has(J,y)) f.push(warn(J,y)?'🧭 일·자리(지키기)':'🧭 일·자리'); if(love(y)) f.push('💞 인연'); if(t==='bad') f.push('⚠ 무리 금지');
       return `<tr><td style="padding:5px 7px;white-space:nowrap"><b>${y}</b> ${yearGanzhi(y).label} · ${y-pr.y+1}세</td><td style="padding:5px 7px;text-align:center">${TN[t]||'보통'}</td><td style="padding:5px 7px">${f.join(' · ')||'<span style="color:var(--muted)">다지는 해</span>'}</td></tr>`;}).join('');
-    return `<div class="zwfuse" style="margin-top:12px"><span class="fh">🗓 앞으로 6년 한눈에</span>돈·일·인연·조심할 해를 장마다 따로 봤던 걸 한 표에 모았어. 순풍에 표시가 겹치면 움직일 해, 역풍에 겹치면 지킬 해야.<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px"><thead><tr style="border-bottom:1px solid var(--line2)"><th style="padding:6px 7px;text-align:left">해</th><th style="padding:6px 7px">흐름</th><th style="padding:6px 7px;text-align:left">걸린 것</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    return `<div class="zwfuse" style="margin-top:12px"><span class="fh">🗓 앞으로 6년 한눈에</span>돈·일·인연·조심할 해를 장마다 따로 봤던 걸 한 표에 모았어. 순풍에 표시가 겹치면 움직일 해, 역풍에 겹치면 지킬 해야.<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px"><thead><tr style="border-bottom:1px solid var(--line2)"><th style="padding:6px 7px;text-align:left">해 · 세는나이</th><th style="padding:6px 7px">흐름</th><th style="padding:6px 7px;text-align:left">걸린 것</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }catch(e){ return ''; }
 }
 /* ⏪ 지난 시기 되짚기 — 앞 대운과 작년. 독자가 「맞나」 대 보는 자리라, 흐름 판정은 14장 대운·연도 카드와 같은 함수로. */
@@ -4807,7 +4845,7 @@ function dominantSipDetail(pr){
 }
 /* 9차 #2: 「사주란 여덟 글자」 기초 설명은 1장 맨 앞(명식표 위)에 둔다 */
 function msIntro(pr){ const noT=(pr.tmin===undefined||pr.tmin<0);
-  return `<p class="body">네가 태어난 해·달·날·시를 각각 두 글자씩 적으면 여덟 글자가 나와. 그게 사주야. 흔히 사주팔자라고 부르는 게 이거고. ${noT?'너는 시각을 몰라서 여섯 글자의 관계만 살펴볼게.':'이 여덟 글자가 서로 돕거나 부딪히는 그림이 네 설계도야.'}</p>`; }
+  return `<p class="body">네가 태어난 해·달·날·시를 각각 두 글자씩 적으면 여덟 글자가 나와. 그게 사주야. ${noT?'너는 시각을 몰라서 여섯 글자의 관계만 살펴볼게.':'이 여덟 글자가 서로 돕거나 부딪히는 그림이 네 설계도야.'}</p>`; }
 function myeongsikStory(pr,noIntro){
   const p=pr.p, noT=(pr.tmin===undefined||pr.tmin<0), dayEl=pr.dayEl;
   const HINT=SIP_HINT;   /* ★정본은 SIP_HINT 하나다(2026-09-03). 전엔 여기 지역 상수로만 있어서, 같은 십성을 다른 곳에선 이름만 던지고 있었다. */
@@ -4820,11 +4858,11 @@ function myeongsikStory(pr,noIntro){
   const many=EL_ORDER.filter(e=>cnt[e]>=3).map(e=>EL[e].name);
   const none=EL_ORDER.filter(e=>cnt[e]===0).map(e=>EL[e].name);
   let dist;
-  if(many.length) dist=`<b>${many.join('·')}</b> 기운이 세 글자 이상으로 확 몰려 있어. 이게 네 삶에서 가장 강하게 작동하는 축이라, 좋게 쓰면 최대 무기지만 과하면 그 기운의 그늘(고집·쏠림)도 같이 따라와`;
+  if(many.length) dist=`<b>${many.join('·')}</b> 기운이 세 글자 이상으로 확 몰려 있어`;
   else if(none.length) dist=`오행이 대체로 퍼져 있는데 <b>${none.join('·')}</b> 기운은 ${noT?'여섯':'여덟'} 글자 안에 아예 없어. 없는 기운은 평생 은근히 목마른 자리라, 신기하게도 그 기운을 지닌 사람이나 환경에 유독 끌리게 돼`;
   else dist=`특별히 몰리거나 빈 곳 없이 비교적 고르게 퍼져 있어. 색이 튀진 않아도 어느 상황에나 무난히 스며드는 균형형이지`;
   return `${noIntro?'':msIntro(pr)}
-  <p class="body">네 기둥은 인생의 시기와 자리를 나눠 맡아. <b>연주(${STEMS[pr.p.ys]}${BRANCHES[pr.p.yb]})</b>는 뿌리·초년·집안 배경, <b>월주(${STEMS[pr.p.ms]}${BRANCHES[pr.p.mb]})</b>는 사회와 부모·직업의 무대야. <b>${nGlyph(pr)} 글자 중 힘이 제일 센 자리</b>가 여기고, <b>일주(${pr.dayStem}${BRANCHES[pr.p.db]})</b>는 바로 <b>너 자신과 배우자</b>, ${noT?'시주는 태어난 시간을 몰라 이번엔 비워 뒀어(원래는 자식·말년 자리).':'<b>시주</b>는 자식과 말년의 흐름이야.'} ${STEM_PERSONA[pr.dayStem]?`같은 ${EL[dayEl].name.charAt(0)} 기운이어도 <b>천간이 다르면 사람이 달라</b>.${(()=>{const k=EL_ORDER.indexOf(dayEl);if(k<0)return' ';const a=STEMS[k*2],b=STEMS[k*2+1],A=STEM_PERSONA[a],B=STEM_PERSONA[b];return (A&&B)?` <b>${a}</b>${neun(a)} ${A.ess}, <b>${b}</b>${neun(b)} ${B.ess} 같은 결이지. `:' ';})()}`:''}나머지 ${noT?'다섯':'일곱'} 글자는 전부 이 글자를 기준으로 읽어.</p><p class="body">네 <b>원국</b>(${GLOSS_KO['원국']})을 보면, ${dist}. ${tugan.length?`남들 눈에 먼저 보이는 건 위쪽 ${noT?'세':'넉'} 자야(아래쪽 ${noT?'세':'넉'} 자는 속에 감춘 뿌리고). 네 위쪽에 뜬 기운은 ${tugan.join(', ')}${jong(tugan[tugan.length-1])?'이야':'야'}. 이 기질이 네 말과 행동에 먼저 묻어나. `:''}${noT?'지금은 시간 없이 본 임시 지도야.':''}</p>
+  <p class="body">네 기둥은 인생의 시기와 자리를 나눠 맡아. <b>연주(${STEMS[pr.p.ys]}${BRANCHES[pr.p.yb]})</b>는 뿌리·초년·집안 배경, <b>월주(${STEMS[pr.p.ms]}${BRANCHES[pr.p.mb]})</b>는 사회와 부모·직업의 무대야. <b>${nGlyph(pr)} 글자 중 힘이 제일 센 자리</b>가 여기고, <b>일주(${pr.dayStem}${BRANCHES[pr.p.db]})</b>는 바로 <b>너 자신과 배우자</b>, ${noT?'시주는 태어난 시간을 몰라 이번엔 비워 뒀어(원래는 자식·말년 자리).':'<b>시주</b>는 자식과 말년의 흐름이야.'} ${STEM_PERSONA[pr.dayStem]?`같은 ${EL[dayEl].name.charAt(0)} 기운이어도 <b>천간이 다르면 사람이 달라</b>.${(()=>{const k=EL_ORDER.indexOf(dayEl);if(k<0)return' ';const a=STEMS[k*2],b=STEMS[k*2+1],A=STEM_PERSONA[a],B=STEM_PERSONA[b];return (A&&B)?` <b>${a}</b>${neun(a)} ${A.ess}, <b>${b}</b>${neun(b)} ${B.ess} 같은 결이지. `:' ';})()}`:''}</p><p class="body">네 <b>원국</b>(${GLOSS_KO['원국']})을 보면, ${dist}. ${tugan.length?`남들 눈에 먼저 보이는 건 위쪽 ${noT?'세':'넉'} 자야(아래쪽 ${noT?'세':'넉'} 자는 속에 감춘 뿌리고). 네 위쪽에 뜬 기운은 ${tugan.join(', ')}${jong(tugan[tugan.length-1])?'이야':'야'}. `:''}${noT?'지금은 시간 없이 본 임시 지도야.':''}</p>
   ${(()=>{const U=unseong(pr),D=UNSEONG_DESC[U.일지];if(!D)return '';
     const mo=UNSEONG_DESC[U.월지];
     /* ★머리 문장을 뒤 분기와 같이 가른다(2026-09-07, 검증 36차 RR1).
@@ -4835,14 +4873,14 @@ function myeongsikStory(pr,noIntro){
        6a6db46 에서 닫은 「프롬프트가 스스로 모순」과 같은 계열이 본문에 남아 있었다. */
     const _same = !!(mo && U.일지===U.월지);
     return `<p class="body">${_same?'너는 집에서나 밖에서나 결이 크게 안 달라지는 사람이야.':'너는 집에서랑 밖에서 좀 다른 사람이야.'}<br>
-    집에서는 ${D.self}.${mo?(U.일지===U.월지?` 그리고 밖에서도 <b>똑같아</b>. 집과 일터의 결이 같은 사람이라, 어디서든 비슷하게 보여. 다른 얼굴을 안 쓰는 게 편한 대신, 쉬는 자리와 일하는 자리가 안 나눠지고.`:` 밖은 얘기가 달라. 일터에서는 ${mo.self}. 태어난 날의 아래 글자가 집 안이고 태어난 달의 아래 글자가 바깥이라, 이 둘이 이렇게 갈리는 거야.`):''}<br>
-    일을 손에 쥐면 <b>${D.work}</b>.<br><span style="color:var(--muted)">💡 ${D.tip}</span></p>`;})()}
+    집에서는 ${D.self}.${mo?(U.일지===U.월지?` 그리고 밖에서도 <b>똑같아</b>. 집과 일터의 결이 같은 사람이라, 어디서든 비슷하게 보여. 다른 얼굴을 안 쓰는 게 편한 대신, 쉬는 자리와 일하는 자리가 안 나눠지고.`:` 밖은 얘기가 달라. 일터에서는 ${mo.self}.`):''}<br>
+    일을 손에 쥐면 <b>${(mo&&!_same?mo:D).work}</b>.<br><span style="color:var(--muted)">💡 ${(mo&&!_same?mo:D).tip}</span></p>`;})()}
   ${(()=>{const G=gyeokGuk(pr);if(!G||!GYEOK_DESC[G.격])return '';const g=GYEOK_DESC[G.격];
     /* 9차 #2: 격국 강약점·신강 발현·팁은 11장(일로 보는 네 구조)·13장(짜임새에서 새는 자리)에 있다 */
-    return `<p class="body">사회에서 자리를 잡는 방식도 정해져 있어. ${g.self}. 잘 풀릴 땐 ${JOSA(g.strong,'이','가')} 나와.</p>`;})()}
+    return `<p class="body">${g.self}. 잘 풀릴 땐 ${JOSA(g.strong,'이','가')} 나와.</p>`;})()}
   ${''/* 9차 #2: 공망 문단은 8·9장 「왜 이 사람인가」 목록으로 */}
   ${(()=>{try{const sl=sinsalList(pr)||[];const ex=elemExtremes(pr);if(!ex)return '';
-    return `<p class="body">${ex?`오행 분포로 보면 <b>${ex.strong}(${ex.strongV}%)</b>${iga(ex.strong)} 세고 <b>${ex.weak}(${ex.weakV}%)</b>${iga(ex.weak)} 옅어(<b>글자 속에 숨은 기운</b>까지 더한 비율이야). 판단이 ${JOSA(ex.strong==='토'||ex.strong==='금'||ex.strong==='수'?'신중한 쪽':'빠른 쪽','으로','로')} 기울기 쉬운 구조야.`:''}${sl.length?` 신살(타고난 기운의 무늬)로는 <b>${sl[0]}</b>${iga(sl[0])} 붙어 있어. ${(SINSAL_INFO[sl[0]]||{}).desc||''}`:''}</p>`;}catch(e){return '';}})()}
+    return `<p class="body">${ex?`숨은 기운까지 더한 오행 분포로 보면 <b>${ex.strong}(${ex.strongV}%)</b>${iga(ex.strong)} 세고 <b>${ex.weak}(${ex.weakV}%)</b>${iga(ex.weak)} 옅어. 판단이 ${JOSA(ex.strong==='토'||ex.strong==='금'||ex.strong==='수'?'신중한 쪽':'빠른 쪽','으로','로')} 기울기 쉬운 구조야.`:''}${sl.length?` 신살(타고난 기운의 무늬)로는 <b>${sl[0]}</b>${iga(sl[0])} 붙어 있어. ${(SINSAL_INFO[sl[0]]||{}).desc||''}`:''}</p>`;}catch(e){return '';}})()}
   ${(()=>{const J=johu(pr);if(!J)return '';
     return `<p class="body">너는 <b>${J.season}</b>에 태어나 <b>${JOSA(J.bias,'이','가')}</b> 바탕이야.</p>`;})()}
   `;
@@ -4857,12 +4895,12 @@ function sinYongStory(pr,noClose){
   return `<p class="body">${core}</p>
   ${strengthWhyHTML(pr)}
   ${strengthNow(pr)}
-  <p class="body">그래서 너한테 제일 필요한 건 이거야. 너한텐 <b>${EL[Y.yong].name}</b> 기운이 가장 필요해. 그다음으로 <b>${EL[Y.hee].name}</b> 기운이 받쳐 주고. 반대로 <b>${EL[Y.gi].name}</b> 기운은 이미 넘치거나 너를 흔드는 쪽이라 조금 덜어내면 좋지. 채우는 방법은 ${CHREF('개운 가이드','개운')}에서 색·방위·숫자로 짚어 줄게.</p>
+  <p class="body">채우는 방법은 ${CHREF('개운 가이드','개운')}에서 색·방위·숫자로 짚어 줄게.</p>
   ${noClose?'':sinYongClose(pr)}`;
 }
 /* 9차 #3: 2장 맺음 — 장에서는 격국·자미 문단 뒤 맨 끝에 둔다 */
 function sinYongClose(pr){
-  return `<p class="body">한 가지만 기억해. 이건 <b>점수가 아니야.</b> ${SIN_BAND_LINE(pr)} 어느 자리든 약점과 강점은 한 몸이야. 네 자리에 맞는 균형법을 아는 것, 그게 이 장의 전부야.</p>`;
+  return `<p class="body">한 가지만 기억해. 이건 <b>점수가 아니야.</b> ${SIN_BAND_LINE(pr)}</p>`;
 }
 /* 개운 실천, 용신 오행별 생활 처방 */
 const GAEUN={
@@ -4956,10 +4994,10 @@ function gaeunStory(pr){
     : '';
   const mgLine = '';   /* P16(2026-12-08): 명궁 낱말 되받기 삭제 */
   const _dirSame = (function(){ try{ const _c=BRANCH_DIR[chungB]; return L.dir.replace(/[(（][^)）]*[)）]/g,'').replace('쪽','')===_c; }catch(e){ return false; } })();
-  const dirLine = `<p class="body"><b>방위</b>는 두 방향을 같이 봐야 해. <b>채울 쪽</b>은 용신 <b>${JOSA(L.dir,'이야','야')}</b>. 책상이 바라보는 방향, 잠잘 때 머리 두는 방향을 여기로 맞춰. ${(()=>{/* ★왕지(자·묘·오·유)는 4정방위라 용신 방위와 같아질 수 있다. 겹치는데 모른 척하면 "채울 쪽 동, 피할 쪽 동"이 한 문장에 나온다(실측 E). */ const _c=BRANCH_DIR[chungB], _b=BRANCHES[chungB], _ida=jong(_b)?'이거든':'거든', _same=_dirSame;return _same?`그런데 <b>피할 쪽</b>이 공교롭게 같은 <b>${_c}쪽</b>이야. 네가 태어난 <b>날의 아래 글자(일지)</b>가 <b>${BRANCHES[db]}(${BRANCH_ANIMAL[db]})</b>인데, 열두 글자를 시계처럼 늘어놓으면 그 <b>정반대편</b>에 있는 게 <b>${_b}(${BRANCH_ANIMAL[chungB]})</b>${PJ(_b,'이야','야')}. 명리에서 <b>충</b>이라고 부르는, 정면으로 부딪히는 자리지. 이럴 땐 <b>용신을 우선</b>해. 책상은 그쪽을 보되 <b>잠자리만 다른 쪽</b>으로 두면 돼.`:`<b>피할 쪽</b>은 <b>${_c}쪽</b>이야. 네가 태어난 <b>날의 아래 글자(일지)</b>가 <b>${BRANCHES[db]}(${BRANCH_ANIMAL[db]})</b>인데, 열두 글자를 시계처럼 늘어놓으면 그 <b>정반대편</b>에 있는 게 <b>${_b}(${BRANCH_ANIMAL[chungB]})</b>${PJ(_b,'이야','야')}. 명리에서 <b>충</b>이라고 부르는, 정면으로 부딪히는 자리지.`;})()} ${_dirSame?'':'그쪽으로 오래 앉아 있으면 이유 없이 산만해지고, 잠자리로 쓰면 자주 깨는 사람이 많아. '}여기에 기신 <b>${EL[Y.gi].name}</b>의 <b>${LUCKY[Y.gi].dir}</b>까지 겹치면 그 방향은 특히 신경 써서 비워 두는 게 좋아.</p>`;
-  const colorLine = `<p class="body"><b>색</b>은 크게 칠할 필요 없어. 폰 배경화면, 자주 드는 가방, 침구 한 장이면 충분해. 네 색은 <b>${L.color}</b>, 여기에 희신 <b>${JOSA(LUCKY[Y.hee].color,'을','를')}</b> 곁들이면 더 좋아. 반대로 <b>${JOSA(LUCKY[Y.gi].color,'은','는')}</b> 이미 넘치는 쪽이라 큰 면적으로 두르진 마. <b>요일</b>은 <b>${L.day}</b>. 계약·면접·고백처럼 ‘시작’이 되는 일을 그날에 얹어 봐. <b>숫자</b>는 <b>${JOSA(L.num,'이라','라')}</b>, 좌석·소품 번호를 고를 때 재미로 참고해. 비밀번호나 PIN을 정하는 데는 쓰지 마.</p>`;
+  const dirLine = `<p class="body"><b>방위</b>는 두 방향을 같이 봐야 해. <b>채울 쪽</b>은 용신 <b>${JOSA(L.dir,'이야','야')}</b>. 책상이 바라보는 방향, 잠잘 때 머리 두는 방향을 여기로 맞춰. ${(()=>{/* ★왕지(자·묘·오·유)는 4정방위라 용신 방위와 같아질 수 있다. 겹치는데 모른 척하면 "채울 쪽 동, 피할 쪽 동"이 한 문장에 나온다(실측 E). */ const _c=BRANCH_DIR[chungB], _b=BRANCHES[chungB], _ida=jong(_b)?'이거든':'거든', _same=_dirSame;return _same?`그런데 <b>피할 쪽</b>이 공교롭게 같은 <b>${_c}쪽</b>이야. 네가 태어난 <b>날의 아래 글자(일지)</b>가 <b>${BRANCHES[db]}(${BRANCH_ANIMAL[db]})</b>인데, 열두 글자를 시계처럼 늘어놓으면 그 <b>정반대편</b>에 있는 게 <b>${_b}(${BRANCH_ANIMAL[chungB]})</b>${PJ(_b,'이야','야')}. 명리에서 <b>충</b>이라고 부르는, 정면으로 부딪히는 자리지. 이럴 땐 <b>용신을 우선</b>해. 책상은 그쪽을 보되 <b>잠자리만 다른 쪽</b>으로 두면 돼.`:`<b>피할 쪽</b>은 <b>${_c}쪽</b>이야. 네가 태어난 <b>날의 아래 글자(일지)</b>가 <b>${BRANCHES[db]}(${BRANCH_ANIMAL[db]})</b>인데, 열두 글자를 시계처럼 늘어놓으면 그 <b>정반대편</b>에 있는 게 <b>${_b}(${BRANCH_ANIMAL[chungB]})</b>${PJ(_b,'이야','야')}. 명리에서 <b>충</b>이라고 부르는, 정면으로 부딪히는 자리지.`;})()} 여기에 기신 <b>${EL[Y.gi].name}</b>의 <b>${LUCKY[Y.gi].dir}</b>까지 겹치면 그 방향은 특히 신경 써서 비워 두는 게 좋아.</p>`;
+  const colorLine = `<p class="body"><b>색</b>은 크게 칠할 필요 없어. 폰 배경화면, 자주 드는 가방, 침구 한 장이면 충분해. 네 색은 <b>${L.color}</b>, 여기에 희신 <b>${JOSA(LUCKY[Y.hee].color,'을','를')}</b> 곁들이면 더 좋아. 반대로 <b>${JOSA(LUCKY[Y.gi].color,'은','는')}</b> 이미 넘치는 쪽이라 큰 면적으로 두르진 마. <b>요일</b>은 <b>${L.day}</b>. <b>숫자</b>는 <b>${JOSA(L.num,'이라','라')}</b>, 좌석·소품 번호를 고를 때 재미로 참고해. 비밀번호나 PIN을 정하는 데는 쓰지 마.</p>`;
   const sipLine = GAEUN_SIP[sipTop]
-    ? `<p class="body"><b>끌어올린 운을 어디에 쓸지</b>도 정해 두는 게 좋아. 안 정하면 좋은 흐름이 와도 그냥 지나가거든. 네 사주에서 제일 두꺼운 십성은 <b>${JOSA(sipTop,'이야','야')}</b>. ${GAEUN_SIP[sipTop]}</p>`
+    ? `<p class="body">네 사주에서 제일 두꺼운 십성은 <b>${JOSA(sipTop,'이야','야')}</b>. ${GAEUN_SIP[sipTop]}</p>`
     : '';
   const sinLine = (()=>{const k=sins.filter(x=>GAEUN_SIN[x]).slice(0,2);
     if(!k.length) return `<p class="body">네 사주엔 개운을 특정 방향으로 몰아가는 뚜렷한 신살이 없어. 그건 약한 게 아니라 <b>극단이 없다는 뜻</b>이라, 위에서 짚은 기본기(색·방위·요일·습관)를 그대로 쌓아 가면 돼. 특별한 처방이 필요한 결이 아니라는 게 오히려 편한 자리야.</p>`;
@@ -4988,7 +5026,7 @@ function gaeunStory(pr){
   ${sipLine}
   ${sinLine}
   ${dwLine}
-  <p class="body"><b>곁에 두면 편한 띠</b>는 네 띠와 <b>합</b>을 이루는 사람들이라, 지칠 때 그 띠 친구 곁에 있으면 유독 편안할 거야.${(()=>{/* ★잘 맞는 띠는 연지(띠)의 삼합·육합, 17장 해·형은 일지 기준이라 축이 다르다. 실측 8/15(53%)가 겹쳐서 "잘 맞는 띠"에 나온 띠가 17장 "조심할 띠"에 다시 나왔다. 모른 척하면 모순으로 읽히지만, 사실 이건 읽을 값이 있는 정보다. */ try{ const yb=pr.p.yb, _db=pr.p.db, s=new Set();SAMHAP.forEach(g=>{if(g.includes(yb))g.forEach(x=>{if(x!==yb)s.add(x);});});YUKHAP.forEach(p=>{if(p.includes(yb))s.add(p[0]===yb?p[1]:p[0]);});const cl=new Set(); [HAE,HYUNG].forEach(T=>T.forEach(p=>{if(p[0]===_db)cl.add(p[1]); else if(p[1]===_db)cl.add(p[0]);}));const both=[...s].filter(i=>cl.has(i)).map(i=>BRANCH_ANIMAL[i]);if(!both.length) return '';const w=both.join('·')+'띠';return ` 참고로 <b>${JOSA(w,'은','는')}</b><b>네 띠와는 합인데 네 일지와는 부딪히는</b> 자리라 위 표에서 뺐어. 처음엔 유난히 편한데 <b>가까워질수록 사소하게 어긋나는</b> 조합이지. 친구로는 잘 맞고, 같이 살거나 동업할 땐 조율이 한 겹 더 든다고 보면 돼.`;}catch(e){ return ''; } })()} 여기 적힌 걸 전부 지킬 필요는 없어. 네 경우엔 ${firstStep} 그거 하나부터 시작해 봐.</p>`;
+  <p class="body">${(()=>{/* ★잘 맞는 띠는 연지(띠)의 삼합·육합, 17장 해·형은 일지 기준이라 축이 다르다. 실측 8/15(53%)가 겹쳐서 "잘 맞는 띠"에 나온 띠가 17장 "조심할 띠"에 다시 나왔다. 모른 척하면 모순으로 읽히지만, 사실 이건 읽을 값이 있는 정보다. */ try{ const yb=pr.p.yb, _db=pr.p.db, s=new Set();SAMHAP.forEach(g=>{if(g.includes(yb))g.forEach(x=>{if(x!==yb)s.add(x);});});YUKHAP.forEach(p=>{if(p.includes(yb))s.add(p[0]===yb?p[1]:p[0]);});const cl=new Set(); [HAE,HYUNG].forEach(T=>T.forEach(p=>{if(p[0]===_db)cl.add(p[1]); else if(p[1]===_db)cl.add(p[0]);}));const both=[...s].filter(i=>cl.has(i)).map(i=>BRANCH_ANIMAL[i]);if(!both.length) return '';const w=both.join('·')+'띠';return `<b>${JOSA(w,'은','는')}</b> 네 띠와는 <b>합</b>이라 편한 띠 같지만 <b>네 일지와는 부딪히는</b> 자리라 위 표에서 뺐어. 처음엔 유난히 편한데 <b>가까워질수록 사소하게 어긋나는</b> 조합이지. 친구로는 잘 맞고, 같이 살거나 동업할 땐 조율이 한 겹 더 든다고 보면 돼. </p><p class="body">`;}catch(e){ return ''; } })()}네 경우엔 ${firstStep} 그거 하나부터 시작해 봐.</p>`;
 }
 /* 조후(調候) 보정 — 태어난 계절(월지)의 한난을 짚는다. 용신(억부)이 '부족한 걸 채우기'라면, 조후는 '타고난 더위/추위를 다스리기'인 별개 축.
    여름생(巳午未월)=더워서 수(水)로 식힘, 겨울생(亥子丑월)=추워서 화(火)로 덥힘.
@@ -5058,22 +5096,22 @@ function ziweiExtras(pr){
     if(!keep.length)return '';
     const ZODI={자:'쥐',축:'소',인:'호랑이',묘:'토끼',진:'용',사:'뱀',오:'말',미:'양',신:'원숭이',유:'닭',술:'개',해:'돼지'};
     const rows=keep.map(k=>{const b=BRANCHES[st[k]];return `<li><b>${k}</b>(${b}). ${BOJWA_MEAN[k]}. <b>${ZODI[b]}띠</b> 쪽에서 인연이 닿아.</li>`;}).join('');
-    return `<p class="body">태어난 시를 몰라 12궁 배치는 못 그리지만, <b>보좌성</b> 중 <b>월지·연간</b>에서 나오는 것들은 시와 무관해서 그대로 읽을 수 있어. 주성이 배우라면 보좌성은 <b>조명·음향 같은 스태프</b>야.</p><ul class="clean">${rows}</ul><p class="body sub">시(時)를 알게 되면 <b>문창·문곡</b>까지 더해지고, 이 별들이 <b>어느 궁</b>에 앉았는지까지 나와.</p>`;})()}
+    return `<p class="body"><b>보좌성</b>은 주성을 곁에서 받치는 별인데, 그중 <b>월지·연간</b>에서 나오는 별은 시와 무관해서 그대로 읽을 수 있어.</p><ul class="clean">${rows}</ul><p class="body sub">시(時)를 알게 되면 <b>문창·문곡</b>까지 더해지고, 이 별들이 <b>어느 궁</b>에 앉았는지까지 나와.</p>`;})()}
   ${(()=>{const B=boJwaPalaces(pr);if(!B||!B.length)return '';
     /* 여섯 줄이 전부 「네 ○○궁에 앉았어」로 끝나 한 화면에 같은 꼬리가 6번 나왔다.
      꼬리를 없애고 자리를 값으로 붙인다. (echo_audit 2장 「앉았어」 10회) */
     const gwi=B.filter(x=>x.별==='천괴'||x.별==='천월');
-    return `<p class="body">주성 말고 <b>보좌성</b>도 있어. 주성이 배우라면 보좌성은 <b>조명·음향 같은 스태프</b>야. 문창·문곡은 글과 말, 좌보·우필은 곁의 도움, 천괴·천월은 낮과 밤의 귀인이야. 어느 칸에 앉았는지는 아래 열두 칸 표에 같이 적었어.</p>
+    const BJ_S={문창:'글',문곡:'말',좌보:'곁의 도움',우필:'뒤에서 미는 도움'}, own=B.filter(x=>BJ_S[x.별]);
+    return `${own.length?`<p class="body">주성 말고 <b>보좌성</b>도 있어. 네 명반엔 ${palGroup(own,x=>`<b>${x.별}</b>(${BJ_S[x.별]})`)} 앉아 있어.</p>`:''}
     ${gwi.length?`<p class="body sub">특히 <b>귀인성(천괴·천월)</b>은 ${gwi.map(g=>`<b>${g.궁}</b>`).join('·')}에 있어. 그 영역에서 곤란할 때 <b>사람이 나타나 풀어 주는</b> 구조야. 혼자 버티지 말고 그 자리에선 도움을 청해.</p>`:''}`;})()}
   ${(()=>{const S=shaPalaces(pr); if(!S||!S.length) return '';
     /* 살성 문단(2026-11-17). 핵심 네 자리에 든 살성만 따로 짚는다 — 나머지는 목록으로만. */
     const CORE={명궁:'너 자신',부부궁:'가까운 관계',재백궁:'돈',관록궁:'일'};
     const core=S.filter(x=>CORE[x.궁]);
-    return `<p class="body">길한 보좌성 반대편엔 <b>살성</b>이 있어. 주성이 배우라면 살성은 <b>무대의 돌발 변수</b>야. 경양·타라는 부딪힘과 늦어짐, 화성·령성은 급한 불과 묵은 불, 지겁·지공은 빠져나감과 빈 기대야. 같은 별도 살성이 곁에 앉으면 <b>해석이 거칠게 뒤집혀</b>.</p>
-    ${core.length?`<p class="body sub">특히 ${core.map(x=>`<b>${x.궁}</b>에 <b>${x.별}</b>`).join(', ')}${core.length>1?'이 앉아 있어':iga(core[0].별)+' 앉아 있어'}. 그 영역은 <b>좋은 별이 있어도 한 번씩 급브레이크가 걸리는</b> 자리라, 서두르기보다 확인을 한 번 더 하는 게 맞아.</p>`
-      :`<p class="body sub">다행히 핵심 네 자리(명궁·부부궁·재백궁·관록궁)엔 살성이 없어. 큰 줄기는 주성 해석대로 흘러가.</p>`}`;})()}
+    return `${core.length?`<p class="body">길한 보좌성 반대편엔 <b>살성</b>이 있어. 네 핵심 자리엔 ${palGroup(core,x=>`<b>${x.별}</b>${(YUKSAL_MEAN[x.별]&&YUKSAL_MEAN[x.별].k)?'('+YUKSAL_MEAN[x.별].k+')':''}`)} 앉아 있어. 그 영역은 <b>좋은 별이 있어도 한 번씩 급브레이크가 걸리는</b> 자리라, 서두르기보다 확인을 한 번 더 하는 게 맞아.</p>`
+      :`<p class="body sub">다행히 핵심 네 자리(명궁·부부궁·재백궁·관록궁)엔 <b>살성</b>이 없어. 큰 줄기는 주성 해석대로 흘러가.</p>`}`;})()}
   ${(()=>{const SB=sambangSajeong(pr);if(!SB)return '';
-    return `<p class="body">자미두수는 <b>명궁</b> 한 칸만 보지 않아. 명궁에 <b>재백궁</b>(${GLOSS_KO['재백궁']})·<b>관록궁</b>(${GLOSS_KO['관록궁']}), 그리고 마주 보는 <b>천이궁</b>(${GLOSS_KO['천이궁']})까지 네 칸을 묶어서 읽어야 사람이 제대로 보여. 그 네 칸에 든 별은 <b>${JOSA(SB.stars.join('·'),'이고','고')}</b>, 그 결을 합치면 <b>${SB.tags.slice(0,2).join('·')}</b>${iya(SB.tags.slice(0,2).slice(-1)[0])}.</p>`;})()}
+    return `<p class="body"><b>명궁</b>에 <b>재백궁</b>(${GLOSS_KO['재백궁']})·<b>관록궁</b>(${GLOSS_KO['관록궁']}), 그리고 마주 보는 <b>천이궁</b>(${GLOSS_KO['천이궁']})까지 네 칸을 묶어 보면, 든 별은 <b>${JOSA(SB.stars.join('·'),'이고','고')}</b>, 그 결을 합치면 <b>${SB.tags.slice(0,2).join('·')}</b>${iya(SB.tags.slice(0,2).slice(-1)[0])}.</p>`;})()}
   ${(()=>{if(yunyeon(pr))return '';
     /* 시간미상 폴백 — 유년의 궁 위치는 못 그려도, 그 해 간지와 일간의 십성 관계는 순수 사주라 그대로 성립 */
     try{const y=nowSajuYear(), si=(y-4)%10, bi=(y-4)%12;
@@ -5168,9 +5206,9 @@ function zwSeat(pr){
     const body = kind==='사생'
       ? `<b>사생지(四生地)</b>야. 인·신·사·해, 무언가가 <b>처음 움직이는</b> 자리지. 명궁이 여기 앉으면 <b>시작에 강한</b> 사람이 돼. 새 판을 여는 데 겁이 없고, 남들이 망설일 때 먼저 발을 들여. 대신 <b>끝을 보는 힘</b>은 따로 길러야 해. 벌인 것 중 몇 개가 끝났는지 세어 보면 네 약점이 바로 보일 거야. 이 자리 사람들은 인생에서 <b>큰 전환을 여러 번</b> 겪는데, 그건 실패가 아니라 이 자리의 작동 방식이야.`
       : kind==='사패'
-      ? `<b>사패지</b>야. 자·오·묘·유, 기운이 <b>가장 왕성한</b> 자리지(도화지라고도 해). 명궁이 여기 앉으면 <b>색이 진한</b> 사람이 돼. 잘하는 것도 뚜렷하고 싫은 것도 뚜렷해서 중간이 없어. 사람 눈에 잘 띄고 매력도 강한 대신, <b>한번 쏠리면 끝까지 쏠려서</b> 몰입이 곧 위험이 되기도 해. 이 자리는 재능을 의심할 필요가 없고, <b>배분을 의심</b>해야 하는 자리야.`
+      ? `<b>사패지</b>야. 자·오·묘·유, 기운이 <b>가장 왕성한</b> 자리지. 명궁이 여기 앉으면 <b>색이 진한</b> 사람이 돼. 잘하는 것도 뚜렷하고 싫은 것도 뚜렷해서 중간이 없어. 사람 눈에 잘 띄고 매력도 강한 대신, <b>한번 쏠리면 끝까지 쏠려서</b> 몰입이 곧 위험이 되기도 해. 이 자리는 재능을 의심할 필요가 없고, <b>배분을 의심</b>해야 하는 자리야.`
       : `<b>사고지</b>야. 진·술·축·미, 기운을 <b>거두어 저장하는</b> 자리지(묘고라고도 해). 명궁이 여기 앉으면 <b>쌓는 사람</b>이 돼. 당장 드러나진 않아도 시간이 갈수록 유리해지고, 남들이 소진될 때 너는 남아 있어. 대신 <b>쌓기만 하고 안 여는</b> 게 함정이야. 창고에 넣어 둔 걸 꺼내 쓰는 시점을 스스로 정해 두지 않으면, 평생 준비만 하다 끝날 수도 있어.`;
-    return `<p class="body"><b>명궁이 앉은 자리</b>도 봐야 해. 어떤 별이 들었느냐만큼 <b>어느 칸에 앉았느냐</b>도 사람을 갈라. 네 명궁은 <b>${br}(${br==='자'?'쥐':br==='축'?'소':br==='인'?'호랑이':br==='묘'?'토끼':br==='진'?'용':br==='사'?'뱀':br==='오'?'말':br==='미'?'양':br==='신'?'원숭이':br==='유'?'닭':br==='술'?'개':'돼지'})</b> 자리, ${body}</p>`;
+    return `<p class="body"><b>명궁이 앉은 자리</b>도 봐야 해. 네 명궁은 <b>${br}(${br==='자'?'쥐':br==='축'?'소':br==='인'?'호랑이':br==='묘'?'토끼':br==='진'?'용':br==='사'?'뱀':br==='오'?'말':br==='미'?'양':br==='신'?'원숭이':br==='유'?'닭':br==='술'?'개':'돼지'})</b> 자리, ${body}</p>`;
   }catch(e){ return ''; }
 }
 /* 성계(星系) — 자미두수의 실제 별 분류. 서술 골격을 성계별로 다르게 잡는다.
@@ -5272,7 +5310,7 @@ function zwRestCells(pr){
 function ziweiStory(pr){
   const Z=ziwei(pr);
   const concept=`<p class="body">${(Z&&!Z.noTime)?'위 표의 열두 칸이':'자미두수는 태어난 순간의 별을 <b>열두 칸 무대</b>에 놓고 보는데, 시간이 없어 여기선 틀만 소개할게. 그 열두 칸이'} 나·돈·일·연애·건강처럼 인생의 한 영역씩 맡고, 그 칸에 든 별이 그 영역의 기본 성격을 정해.</p>`;
-  if(!Z||Z.noTime) return concept+`<p class="body sub">명반은 태어난 시간이 있어야 그려지니, 시와 무관하게 정해지는 보좌성은 <b>아래 12궁 칸</b>에서 따로 읽어.</p>`;
+  if(!Z||Z.noTime) return concept;
   const ms=(Z.mingStars||[]).filter(s=>ZW_STAR[s])[0];
   /* ★전엔 여기서 <자체 판정>을 했다. 완전 공궁이면 Z.mingStars 에 대궁 주성이
      이미 들어와 있어서 ms 가 존재하고, 그래서 <차용이 아닌 것처럼> 나왔다 —
@@ -5505,8 +5543,7 @@ function domainSplit(pr, TBL, head, sipKey, sipLabel, again){
       /* 두 장의 bijung 등급이 같은 사람(B·I·K)은 이 문장까지 통째로 두 번 받았다 */
       ?(bijung(ratio)===2?`두꺼운 쪽이라 이 영역은 네가 안 건드려도 알아서 커져. 대신 손해도 여기서 제일 크게 나.`:bijung(ratio)===1?`보통이라 힘을 실으면 실은 만큼만 나와. 밑지지도 크게 남지도 않는 자리야.`:`옅은 쪽이라 남들 하는 속도로 따라가려 하면 손해야. 네 속도표를 따로 두는 게 나아.`)
       :(bijung(ratio)===2?`비중이 두꺼운 편이라 이 영역이 <b>인생의 주 무대</b>가 돼. 잘 풀릴 때도 여기서 풀리고, 막힐 때도 여기서 막혀.`:bijung(ratio)===1?`비중이 보통이라 <b>필요할 때 쓰는 카드</b> 정도야. 여기에 인생을 다 걸 필요는 없어.`:`비중이 옅어. 타고나길 이쪽에 힘이 덜 실렸다는 뜻이라, <b>남들만큼 쉽게 되진 않는다</b>고 미리 알고 가는 게 나아. 대신 옅은 만큼 이 영역에 덜 휘둘려.`)}`;
-    return `<p class="body">${head} 너는 <b>${stem}</b>${PJ(stem,'이라','라')} ${t}${tail}${num}</p>${again?'':`
-    <p class="body sub">${CHREF('나는 어떤 사람','성격')}에서 다섯 기운으로 묶어 설명한 건 <b>큰 틀</b>이야. 같은 기운이어도 열 갈래로 더 나뉘는데, 체감은 이 갈래 쪽이 더 맞을 거야.</p>`}`;
+    return `<p class="body">${head} 너는 <b>${stem}</b>${PJ(stem,'이라','라')} ${t}${tail}${num}</p>`;
   }catch(e){ return ''; }
 }
 /* 대인운 심화 (오행별 관계 에너지) */
@@ -5683,7 +5720,7 @@ function loveByState(pr){
     const db=pr.p&&pr.p.db;
     if(db!=null&&db>=0&&ageNow(pr)>=20){ const cl=BRANCHES[(db+6)%12], Y0=nowSajuYear();
       for(let y=Y0;y<Y0+12;y++){ const g=yearGanzhi(y); if(g&&g.label&&g.label.slice(-1)===cl){
-        long=`네 배우자 자리(${BRANCHES[db]})와 정면으로 부딪히는 <b>${cl}</b>의 해가 ${y===Y0?'<b>올해</b>야':`<b>${y}년</b>이야`}. 그해엔 집·일 같은 큰 결정을 혼자 정하지 말고 둘이 같이 정해.`; break; } } }
+        long=`네 배우자 자리(${BRANCHES[db]})와 정면으로 부딪히는 <b>${cl}</b>(${BRANCH_ANIMAL[(db+6)%12]}띠) 해가 ${y===Y0?'<b>올해</b>야':`<b>${y}년</b>이야`}. ${y===Y0?'올해엔':'그해엔'} 특히 <b>${CHUNG_SIP[SIPNAME(pr.dayEl,BRANCH_EL[(db+6)%12])]||'집·일 같은 큰 결정을'}</b> 두고 부딪히기 쉬우니, 혼자 정하지 말고 둘이 같이 정해.`; break; } } }
     return `<div class="info-card wide" style="margin-top:10px"><div class="lab">💞 지금 상태별로 읽으면</div><div class="val" style="font-weight:500">`
       +`<b>혼자라면</b> ${solo}<br><b>만나는 중이라면</b> ${dating}${long?`<br><b>결혼했거나 오래 만났다면</b> ${long}`:''}</div></div>`;
   }catch(e){ return ''; }
@@ -5708,7 +5745,7 @@ function spouseAxes(pr){
       :bijung(gwan)===1?'맞춰 주는 힘이 <b>적당해</b>. 필요할 땐 맞추고 아닐 땐 안 맞추는 균형이 있지.'
       :gwan>=1?'맞춰 주는 힘이 <b>옅어</b>. 관계에서 자기 결을 잘 안 굽히는 편이라, 서로 존중이 전제된 상대라야 오래 가.'
       :'맞춰 주는 힘이 <b>거의 없어</b>. 규칙이나 형식에 매이는 관계가 안 맞는다는 뜻이라, <b>각자 독립적인 형태</b>가 너한텐 오히려 안정적이야.';
-    return `<p class="body"><b>배우자궁</b>부터 보자. 명리에서 <b>일지</b>(태어난 날의 지지)는 <b>배우자 자리</b>로 읽어. ${nGlyph(pr)} 글자 중 네 옆에 가장 가까이 붙어 있는 칸이거든. 네 일지는 <b>${JOSA(br,'이야','야')}</b>. ${seat}</p><p class="body">그리고 <b>${hap?`일지와 짝을 이루는 글자는 <b>${hap}</b>, 띠로는 <b>${BRANCH_ANIMAL[BRANCHES.indexOf(hap)]}띠</b>야(이런 짝을 육합이라고 불러). ${BRANCH_ANIMAL[BRANCHES.indexOf(hap)]}띠인 사람과 있을 때 유난히 편안하고 말이 잘 통해${(()=>{const Y0=nowSajuYear(); for(let y=Y0;y<Y0+12;y++) if(yearGanzhi(y).label.charAt(1)===hap) return `. 다음 ${BRANCH_ANIMAL[BRANCHES.indexOf(hap)]}띠 해는 <b>${y}년</b>이야`; return '';})()}. 반대로 <b>${BRANCHES[clash]}</b>(${BRANCH_ANIMAL[clash]}띠)는 정면으로 부딪히는 자리라, 끌리더라도 부딪힘이 잦은 조합이지.`:`일지와 정면으로 부딪히는 자리는 <b>${BRANCHES[clash]}</b>${iya(BRANCHES[clash])}. 끌리더라도 부딪힘이 잦은 조합이니 알아 두면 좋아.`}</b></p><p class="body"><b>배우자성</b>도 짚을게. 성별과 상관없이 <b>둘 다</b> 짚고, <b>언제 만나는지</b>를 셀 때만 네 성별 쪽을 무겁게 봐. 네 명식에서 <b>재성</b>은 <b>${jae}%</b>로 ${lvl(jae)} 편이고, <b>관성</b>은 <b>${gwan}%</b>로 ${lvl(gwan)} 편이야.</p><ul class="clean"><li><b>재성 ${jae}%</b>. ${jaeTxt}</li><li><b>관성 ${gwan}%</b>. ${gwanTxt}</li></ul><p class="body sub">${jae>=15&&gwan>=15?'둘 다 어느 정도 있어서 <b>다가가는 것과 맞추는 것</b>을 상황 따라 쓸 수 있어. 관계에서 유리한 조합이야.':jae>gwan?'끌어오는 힘이 맞춰 주는 힘보다 커. <b>시작은 잘하는데 유지가 숙제</b>인 구조라, 관계 초반의 열기가 식은 뒤를 미리 설계해 두면 좋아.':gwan>jae?'맞춰 주는 힘이 끌어오는 힘보다 커. <b>시작이 어렵지 한번 시작되면 오래 가는</b> 구조라, 인연이 생길 환경에 몸을 두는 게 너한텐 제일 실질적인 전략이야.':'재성과 관성이 비슷해. 다가감과 맞춤이 균형을 이룬 대신 <b>어느 쪽도 압도적이지 않아서</b> 관계마다 결과 편차가 큰 편이야.'}</p>`;
+    return `<p class="body"><b>배우자궁</b>부터 보자. 네 <b>배우자 자리</b>(<b>일지</b>)는 <b>${JOSA(br,'이야','야')}</b>. ${seat}</p><p class="body">그리고 <b>${hap?`일지와 짝을 이루는 글자는 <b>${hap}</b>, 띠로는 <b>${BRANCH_ANIMAL[BRANCHES.indexOf(hap)]}띠</b>야(이런 짝을 육합이라고 불러). ${BRANCH_ANIMAL[BRANCHES.indexOf(hap)]}띠인 사람과 있을 때 유난히 편안하고 말이 잘 통해${(()=>{const Y0=nowSajuYear(); for(let y=Y0;y<Y0+12;y++) if(yearGanzhi(y).label.charAt(1)===hap) return `. 다음 ${BRANCH_ANIMAL[BRANCHES.indexOf(hap)]}띠 해는 <b>${y}년</b>이야`; return '';})()}. 반대로 <b>${BRANCHES[clash]}</b>(${BRANCH_ANIMAL[clash]}띠)${neun(BRANCHES[clash])} 정면으로 부딪히는 자리라, 끌리더라도 부딪힘이 잦은 조합이지.`:`일지와 정면으로 부딪히는 자리는 <b>${BRANCHES[clash]}</b>${iya(BRANCHES[clash])}. 끌리더라도 부딪힘이 잦은 조합이니 알아 두면 좋아.`}</b></p><p class="body"><b>배우자성</b>도 짚을게. 네 명식에서 <b>재성</b>은 <b>${jae}%</b>로 ${lvl(jae)} 편이고, <b>관성</b>은 <b>${gwan}%</b>로 ${lvl(gwan)} 편이야.</p><ul class="clean"><li><b>재성 ${jae}%</b>. ${jaeTxt}</li><li><b>관성 ${gwan}%</b>. ${gwanTxt}</li></ul><p class="body sub">${jae>=15&&gwan>=15?'둘 다 어느 정도 있어서 <b>다가가는 것과 맞추는 것</b>을 상황 따라 쓸 수 있어. 관계에서 유리한 조합이야.':jae>gwan?'끌어오는 힘이 맞춰 주는 힘보다 커. <b>시작은 잘하는데 유지가 숙제</b>인 구조라, 관계 초반의 열기가 식은 뒤를 미리 설계해 두면 좋아.':gwan>jae?'맞춰 주는 힘이 끌어오는 힘보다 커. <b>시작이 어렵지 한번 시작되면 오래 가는</b> 구조라, 인연이 생길 환경에 몸을 두는 게 너한텐 제일 실질적인 전략이야.':'재성과 관성이 비슷해. 다가감과 맞춤이 균형을 이룬 대신 <b>어느 쪽도 압도적이지 않아서</b> 관계마다 결과 편차가 큰 편이야.'}</p>`;
   }catch(e){ return ''; }
 }
 /* 사랑 표현 언어 (오행별) */
@@ -5953,9 +5990,9 @@ function renderMyDetail(pr){
     fuseTop(pr,'부부궁','애정',{title:'연애',
       saju:`너는 ${pr.sin==='weak'?'기대고 채워 주는 다정한 상대':'존중해 주면서 자기 줏대도 있는 상대'}한테 마음이 열리는 편이야. (네가 끌리는 상대 유형)`,
       /* 3순환 ②: 끌리는 유형(사주)과 빠졌을 때 앞서는 결(부부궁)을 한 문장으로 */
-      concl:z=>`끌리는 건 ${pr.sin==='weak'?'기대고 채워 주는 다정한 상대':'존중해 주면서 줏대도 있는 상대'}인데, 부부궁 ${z.stars[0]}의 ‘${z.tags[0]}’ 결을 가진 사람 앞에서 그 마음이 제일 빨리 열려. 오래 갈 사람은 그 결에 네 바람까지 받아 주는 상대야.`,
+      concl:z=>`끌리는 건 ${pr.sin==='weak'?'기대고 채워 주는 다정한 상대':'존중해 주면서 줏대도 있는 상대'}인데, 부부궁 ${z.stars[0]}의 ‘${z.tags[0]}’ 결을 가진 사람 앞에서 그 마음이 제일 빨리 열려.`,
       noTime:''})+
-    `<p class="body">앞 장에서 본 네 기질은 연애에서 제일 정직하게 드러나. ${REL_STYLE[pr.dayStem]||''}</p>`+
+    `<p class="body">${REL_STYLE[pr.dayStem]||''}</p>`+
     (()=>{try{const U=unseong(pr),D=UNSEONG_DESC[U&&U.일지];if(!D||!D.love)return '';
       /* ★8장은 일간 오행 5종(REL_STYLE)이 축이었다(2026-09-17, C05). 일지는 배우자궁이고 십이운성 일지는
          12종이라 같은 오행인 두 사람을 가른다. 표는 UNSEONG_DESC.love 재사용 — 새 문장 없음. */
@@ -5963,7 +6000,7 @@ function renderMyDetail(pr){
          연애 <속도>는 월지 운성(UNSEONG_DESC.pace, 궁합 10462행과 같은 표)으로 읽는다 — 새 문장 없음, 월주 정보 추가. */
       const M=UNSEONG_DESC[U.월지];
       return `<p class="body">일지, 곧 배우자 자리의 결로는 <b>${U.일지}</b>(${D.kw})${iya(U.일지)}. ${D.love}.</p>`
-        +(M&&M.pace?`<p class="body">연애가 <b>시작되는 속도</b>는 월지(태어난 달의 지지)에서 읽어. 월지 운성은 <b>${U.월지}</b>(${M.kw})${iya(U.월지)}${U.월지===U.일지?' — 일지와 같은 단계라 끌림과 속도가 한 결로 가':''}. ${M.pace}.</p>`:'');}catch(e){return '';}})()+
+        +(M&&M.pace?`<p class="body">연애가 <b>시작되는 속도</b>${U.월지===U.일지?'도 같은':'는'} <b>${U.월지}</b>(${M.kw}) 단계${U.월지===U.일지?'라 끌림과 속도가 한 결로 가':'야'}. ${M.pace}.</p>`:'');}catch(e){return '';}})()+
     domainSplit(pr, LOVE_SPLIT, '연애에서 특히 갈리는 지점이 있어.', '관성', '관계에서 나를 잡아 주는 힘')+
     spouseAxes(pr)+
     loveByState(pr)+
@@ -5972,9 +6009,8 @@ function renderMyDetail(pr){
         ? `<p class="body"><b>💫 타고난 끌림 (도화살)</b>. 너는 <b>도화살</b>이 있어서 가만있어도 사람을 끌어당기는 매력이 강해. 연애 기회 자체가 남들보다 자주 오는 편이야. 대신 그만큼 스침·유혹도 많으니, 설렘과 진짜 인연을 구분하는 눈이 관건이야.</p>`
         : `<p class="body"><b>💫 너의 끌림 방식</b>. 너는 화려하게 끌어당기는 도화형은 아니지만, <b>한번 마음을 준 사람에게 깊고 오래 가는 진국형</b>이야. 넓게 스치기보다 제대로 한 사람에게 닿을 때 네 진가가 나와.</p>`;})()+
     `<div class="info-grid" style="margin:8px 0 2px"><div class="info-card wide"><div class="lab">💌 네가 사랑을 말하는 방식</div><div class="val" style="font-weight:500">${LOVE_LANG[pr.dayEl].give}.</div></div><div class="info-card wide"><div class="lab">🎁 네가 사랑을 느끼는 방식</div><div class="val" style="font-weight:500">${LOVE_LANG[pr.dayEl].want}.</div></div></div>`+
-    `<p class="body sub">이 둘이 다른 사람도 많아. 주는 언어와 받는 언어가 다르면, 나는 열심히 사랑하는데 상대는 못 받았다고 느끼는 엇갈림이 생겨. 연인이 생기면 이 카드를 보여 줘. "나는 이렇게 표현하고, 이걸 받고 싶어"를 말로 하는 것만큼 확실한 연애 기술이 없어.</p>`+
     `<p class="body">${s1.love} ${pr.sin==='weak'?'기댈 수 있는 안정감이랑 다정함을 줄 때 제일 깊이 빠져.':''}</p>`+
-    `<p class="body"><b>⚠ 연애에서 반복되는 함정</b>, 솔직하게 말할게. ${pr.dayStem} 일간인 너는 ${LOVE_TRAP[pr.dayStem]||''} 이 패턴을 알아채는 것만으로도 다음 연애의 결이 달라져.</p>`+
+    `<p class="body"><b>⚠ 연애에서 반복되는 함정</b>. ${pr.dayStem} 일간인 너는 ${LOVE_TRAP[pr.dayStem]||''}</p>`+
     /* P17(2026-12-08): 「앞으로 약 N번」 — 전거 없는 상징 수라 뺐다 */
     (()=>{if(!romanceAgeOk(pr)) return ageNow(pr)<19?`<p class="body sub">언제 누구를 만날지보다, 지금은 <b>관계에서 너는 어떤 결인지</b>를 알아 두는 때야. 위의 말하는 방식·느끼는 방식 카드가 그 시작이야.</p>`:'';
       const ys=loveYearsList(pr,Math.min(rom,4));
@@ -5986,7 +6022,7 @@ function renderMyDetail(pr){
       const fp=(typeof fatePick==='function')?fatePick(pr):null, fy=(fp&&fp.win)?fp.win.y:null;
       const inList=(fy!=null)&&ys.some(t=>String(t).indexOf(fy+'년')===0);
       const bridge=(fy==null)?'':`<p class="body sub" style="margin-top:6px">이 목록은 <b>그 해의 기운</b>만 보고 골랐어. ${CHREF('운명의 상대')}에서 짚는 <b>운명의 상대 시점(${fy}년)</b>은 여기에 <b>배우자궁 합·대운</b>까지 얹어 따로 재니까, ${inList?'두 축이 겹친 해라 그중에서도 제일 세':'이 목록 밖의 해가 나오기도 해. 어긋난 게 아니라 재는 자가 다른 거야'}.</p>`;
-      return `<div class="info-card wide" style="margin-top:6px"><div class="lab">📆 인연이 트이는 시기 (그해 기운이 네 편인 해)</div><div class="val" style="font-weight:500">${ys.map((y,i)=>`${ord[i]||''} <b>${y}</b>`).join(' · ')}${rom>ys.length?' · 나머지는 그 너머의 흐름이야':''}</div></div>`+bridge;})());
+      return `<div class="info-card wide" style="margin-top:6px"><div class="lab">📆 인연이 트이는 시기 (그해 기운이 네 편이 되는 해)</div><div class="val" style="font-weight:500">${ys.map((y,i)=>`${ord[i]||''} <b>${y}</b>`).join(' · ')}${rom>ys.length?' · 나머지는 그 너머의 흐름이야':''}</div></div>`+bridge;})());
   const moneyCareerSec = sec('💼','일·재능·돈',
     `<p class="body sub" style="margin:0 0 8px">마음 얘기를 했으니 이제 현실 얘기, 일과 돈이야. 답은 여기서도 같은 ${nGlyph(pr)} 글자 안에 있어.</p>`+
     fuseTop(pr,'관록궁','직업',{title:'일·천직',
@@ -6035,7 +6071,7 @@ function renderMyDetail(pr){
     `<button class="fate-teaser" onclick="gotoSecLike('운명의 상대')"><span class="ft-emoji">💞</span><span class="ft-txt"><b>운명의 상대는 누구일까?</b><br><span class="ft-sub">어울리는 관계의 특징과 전통적으로 읽는 시기를 살펴보자.</span></span><span class="ft-arrow">→</span></button>` +
     `<button class="comp-jump" onclick="var c=document.getElementById('compSection');if(c){c.scrollIntoView({behavior:'smooth'});var n=document.getElementById('cName');if(n)setTimeout(function(){n.focus({preventScroll:true});},400);}">🔗 <b style="color:var(--ink)">다른 사람과의 궁합</b> · 친구·연인·동료<span class="cj-arrow">→</span></button>` +
     renderAsk(pr) +
-    sec('📜','내 사주 명식, '+(noTime?'여섯':'여덟')+' 글자', msIntro(pr)+renderMyeongsik(pr)+iljuStory(pr)+stemHapStory(pr)+`<p class="body sub" style="margin-top:10px">${pr.dayStem}${BRANCHES[pr.p.db]}일주 · ${pr.animal}띠 · ${lunarText(pr.y,pr.m,pr.d)||''}</p>`+birthDayBoundaryNote(pr)+myeongsikStory(pr,true)+diffNote(pr)+`<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" onclick="openMs()"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg> 만세력 크게 보기</button></div>`) +
+    sec('📜','내 사주 명식, '+(noTime?'여섯':'여덟')+' 글자', msIntro(pr)+renderMyeongsik(pr)+iljuStory(pr)+stemHapStory(pr)+`<p class="body sub" style="margin-top:10px">${pr.dayStem}${BRANCHES[pr.p.db]}일주 · ${pr.animal}띠 · ${lunarText(pr.y,pr.m,pr.d)||''}</p>`+birthDayBoundaryNote(pr)+birthClockFixNote(pr)+myeongsikStory(pr,true)+`<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" onclick="openMs()"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg> 만세력 크게 보기</button></div>`) +
     sec('⚖️','신강신약과 용신, 내 기운의 세기와 채울 것',
       `<div class="sin7">${SIN_LEVELS.map(l=>`<span class="${l===pr.sinLevel?'on':''}">${l}</span>`).join('')}</div>`+
       `<p class="body sub">극약(나를 돕는 기운의 몫이 가장 작은 단계)부터 극왕(그 몫이 가장 큰 단계)까지 나눈 눈금이야.</p>`+
@@ -6051,10 +6087,15 @@ function renderMyDetail(pr){
       (()=>{try{const G=gyeokGuk(pr),g=G&&GYEOK_DESC[G.격];if(!g)return '';
         /* ★3장은 신강약·용신만 읽었다(2026-09-17, C05). 격국은 월지 십성에서 나오는 <구조> 10종이라
            같은 신강약·같은 용신인 두 사람도 여기서 갈린다. 표는 GYEOK_DESC 재사용 — 새 문장 없음. */
-        return `<p class="body">세기와 채울 것 위에 <b>구조</b>가 하나 더 있어. 월지에서 읽은 네 격은 <b>${G.격}</b> — ${g.self}.</p>`;}catch(e){return '';}})()+
+        /* 2026-12-09 격 × 세기: 재·관·식 격은 힘을 쓰는 격, 인성·건록·양인 격은 힘을 보태는 격. 신강은 쓰는 격이 덜어낼 곳, 신약은 쓰는 격이 무겁다 */
+        const _in=['정인격','편인격'].includes(G.격), _rok=['건록격','양인격','월겁격'].includes(G.격), _use=!_in&&!_rok, _st=['신강','태강','극왕'].includes(pr.sinLevel), _wk=['극약','태약','신약'].includes(pr.sinLevel);
+        /* X2: 인중 신강의 관격은 관생인이라 「쏟는 게 덜어내는 길」을 빼고, X3: 달이 내 편이 아닌 인성격(투출)은 한 구절로 잇는다 */
+        const _ij=(G.격==='정관격'||G.격==='편관격')&&isInJung(pr), _ry=pr.p.mb>=0&&[pr.dayEl,invSheng(pr.dayEl)].includes(BRANCH_EL[pr.p.mb]), _pre='태어난 달 자체는 내 편이 아니지만, 그 속에 숨은 기운으로 선 이 격이 ';
+        const _gx=_st?(_use?(_ij?'네 힘이 센 편이라 이 격이 맡기는 일을 감당할 체력은 있어':'네 힘이 센 편이라 이 격이 맡기는 일을 감당할 체력이 있어. 넘치는 힘을 바로 이 격의 일에 쏟는 게 곧 덜어내는 길이야'):_ry?'격까지 힘을 보태는 쪽이라 세기가 한 겹 더 쌓여':_pre+'힘을 보태서 세기가 한 겹 더 쌓여'):_wk?(_use?'이 격이 맡기는 일이 지금 네 힘보다 무거운 편이라, 혼자 다 지기보다 사람·자격 같은 받침을 먼저 깔고 가':_in?(_ry?'격이 너를 받쳐 주는 쪽이라':_pre+'너를 받쳐 주니까')+', 여린 세기를 이 격의 힘으로 메워. 기댈 데를 아는 게 네 강점이야':'격 자체는 네 편이라 바탕은 단단한데, 나머지 글자가 힘을 빼 가서 여린 쪽으로 기울었어'):'세기가 한쪽으로 안 치우쳐서 이 격의 결을 무리 없이 쓰는 편이야';
+        return `<p class="body">월지에서 읽은 네 <b>구조(격)</b>는 <b>${G.격}</b>(${g.kw})${iya(G.격)}. ${_gx}.</p>`;}catch(e){return '';}})()+
       (()=>{const Zs=ziwei(pr); if(!Zs||Zs.noTime) return ''; const ms=Zs.mingStars.filter(s=>ZW_STAR[s])[0]; if(!ms) return '';
         const bg=mingBright(Zs);
-        const tone={묘:'아주 밝게(묘) 빛나서 기운이 센 편이야',왕:'밝게(왕) 빛나서 힘이 좋은 편이야',득:'무난히(득) 자리 잡았어',평:'평범하게(평) 자리해 기복이 좀 있어',함:mingBudeuk(Zs)?'조금 어둡게(함) 들어서, 기운을 끌어올릴 노력이 조금 필요해':'어둡게(함) 들어서 기운을 끌어올릴 노력이 필요해'}[bg]||'자리하고 있어';
+        const tone={묘:'아주 밝게(묘) 빛나서 기운이 센 편이야',왕:'밝게(왕) 빛나서 힘이 좋은 편이야',득:'무난한 밝기(득)로 자리 잡았어',평:'밝기가 평범한 편(평)이라 기복이 좀 있어',함:mingBudeuk(Zs)?'조금 어둡게(함) 들어서, 기운을 끌어올릴 노력이 조금 필요해':'어둡게(함) 들어서 기운을 끌어올릴 노력이 필요해'}[bg]||'자리하고 있어';
         const sinStrong=['신강','태강','극왕'].includes(pr.sinLevel), sinWeak=['극약','태약','신약'].includes(pr.sinLevel);
         const brStrong=['묘','왕'].includes(bg), brWeak=['함','평'].includes(bg);
         let concl;
@@ -6063,7 +6104,7 @@ function renderMyDetail(pr){
         else if(sinStrong!==brStrong&&(sinStrong||sinWeak)&&(brStrong||brWeak)) concl=`한쪽은 세고 한쪽은 약한 조합이라, <b>낯선 자리에선 무대(명궁 ${ms}) 쪽 기운으로, 편한 사람 앞에선 사주 쪽 기운으로</b> 움직이는 패턴이 잦아. 주변 평가가 "자리마다 딴사람 같다"로 갈린다면 이 구조 때문이야.`;
         /* ★묘왕 표 교체 검토 B1(2026-12-01): 명궁이 「득」 이면 여기로 떨어지는데, 극왕인 사람에게도 「중간 세기」 라고 했다 */
         else concl=`사주는 ${sinStrong?'센 편':sinWeak?'여린 편':'균형(중화)'}인데 명궁 ${ms} 별은 ${brStrong?'세게 빛나니까, <b>평소엔 한쪽으로 안 치우치다가도 결정적인 순간엔 강하게 밀어붙이는</b>':brWeak?'은은하니까, <b>무리해서 나서기보다 차분히 페이스를 지키는 게 맞는</b>':sinStrong?'무난하니까, <b>안에 쌓인 힘을 무대에서는 고르게 나눠 쓰는</b>':sinWeak?'무난하니까, <b>여린 기운을 무대가 받쳐 줘서 생각보다 꾸준히 가는</b>':'무난하니까, <b>큰 기복 없이 안정적으로 가는</b>'} 사람이란 뜻이야.`;
-        return `<div class="zwfuse" style="margin-top:11px"><span class="fh">🧩 자미두수로도 보면</span>여기서는 힘이 센지 여린지를 <b>내 자리에 앉은 별이 얼마나 밝은지</b>로 봐. 네 명궁 <b>${JOSA(ms,'은','는')}</b> ${tone}. <br><b>→ 결론:</b> ${concl}</div>`;})()+sinYongClose(pr)) +
+        return `<div class="zwfuse" style="margin-top:11px"><span class="fh">🧩 자미두수로도 보면</span>네 명궁(${GLOSS_KO['명궁']}) <b>${JOSA(ms,'은','는')}</b> ${tone}. <br><b>→ 결론:</b> ${concl}</div>`;})()+sinYongClose(pr)) +
     sec('✨','신살, 너만의 무늬',
       `<p class="body">기운의 세기와 용신을 봤으니, 이번엔 글자들이 이루는 짝을 볼게. 사주 글자가 특정한 짝을 이루면 <b>별명 같은 태그</b>가 하나 붙어(신살이라고 불러). 길흉보다 <b>성향의 무늬</b>로 읽고, 개수보다 <b>어디에 붙었는지</b>를 봐.</p>`+
       renderSinsal(pr)+
@@ -6095,14 +6136,14 @@ function renderMyDetail(pr){
                     : /신강/.test(lv) ? '힘이 단단한 편이라 채우기와 빼기를 <b>반반씩</b> 섞는 게 좋아'
                     : /신약/.test(lv) ? '기운이 여린 편이라 <b>채우는 쪽을 먼저</b> 두고 빼는 건 나중에 봐'
                                 : '균형이 잡힌 단계라, 무엇을 채우느냐보다 <b>리듬을 유지하는</b> 게 더 중요해';
-        return `<p class="body">같은 용신이어도 사람마다 쓰는 법이 달라. 네 경우는 <b>${yo}</b>${eul(yo)} 채우되 <b>${he}</b>${eul(he)} 같이 써야 해 — `
+        return `<p class="body">네 경우는 <b>${yo}</b>${eul(yo)} 채우되 <b>${he}</b>${eul(he)} 같이 써야 해 — `
           + `한 쪽만 밀면 금세 기울어. 그리고 태어난 달이 <b>${BRANCHES[mb]}월(${season})</b>이라, ${seasonTip}. `
           + `기운 세기는 <b>${lv}</b> — ${lvTip}.`
           /* ★용희·월지까지 같은 쌍이 남는다(A·P 가 그렇다). 실측상 가장 잘 갈리는 축은
              일지 십이운성이다(16명에 11종). 개운은 <실천>이라 행동 조언과 결이 맞는다. */
           + (()=>{ try{ const U=unseong(pr), D=UNSEONG_DESC[U&&U.일지];
                if(!D||!D.act) return '';
-               return ` 실천 방식은 네가 딛고 선 자리가 정해. 일지 <b>${BRANCHES[pr.p.db]}</b>${neun(BRANCHES[pr.p.db])}`
+               return ` 일지 <b>${BRANCHES[pr.p.db]}</b>${neun(BRANCHES[pr.p.db])}`
                     + ` 십이운성 <b>${U.일지}</b>(${D.kw}) 자리라, 타고난 결(${CHREF('내 사주 명식','명식')})과 달리 들려도 이번 구간만은 이 한 줄이야 —`
                     + ` <b>${D.act}</b>.`
                     /* 띠(연지) 삼합 — 이미 계산된 표다. 개운은 <누구 곁에 두느냐>도 방법이라
@@ -6124,8 +6165,8 @@ function renderMyDetail(pr){
              }catch(e){ return ''; } })()
           + `</p>`;
       }catch(e){ return ''; } })()+
-      `<div class="info-grid">${luckGrid.map(([l,v])=>`<div class="info-card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>`+gaeunStory(pr)+joheuNote(pr)+`<p class="body sub" style="margin:10px 0 0">여기 색·방위·숫자는 <b>평생 쓰는 네 기본값</b>이야.</p>`) +
-    sec('🔭','자미두수 명반과 12궁, 인생의 열두 무대', renderZiwei(pr)+`<p class="body sub" style="margin-top:8px">위 <b>사주 명식</b>(${GLOSS_KO['명식']}) ${noTime?'여섯':'여덟'} 글자가 ‘타고난 기운의 밀도’라면, 이 <b>명반</b>(${GLOSS_KO['명반']})은 ‘인생 무대의 배치도’야. ${(function(){try{const _Z=ziwei(pr);const _base=(_Z&&!_Z.noTime)?'아래 모든 풀이는 이 <b>둘을 합쳐서</b> 나온 결과야.':'태어난 시간을 몰라서 <b>명반은 못 그렸어</b>. 아래 풀이는 <b>시주를 뺀 사주 여섯 글자만으로</b> 낸 결과야.';const _leap=(_Z&&_Z.L&&_Z.L.leap)?' 그리고 너는 <b>윤달</b>에 태어났어. 윤달은 앞 달로 볼지 다음 달로 볼지 관법이 갈리는데, 이 앱은 <b>15일 분할법</b>—15일까지는 앞 달, 16일부터는 다음 달—을 써. 그래서 다른 데서 본 명반과 다를 수 있어.':'';return _base+_leap;}catch(e){return '';}})()}</p>`+ziweiStory(pr)+zwAllPalaces(pr)) +
+      `<div class="info-grid">${luckGrid.map(([l,v])=>`<div class="info-card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>`+gaeunStory(pr)+joheuNote(pr)) +
+    sec('🔭','자미두수 명반과 12궁, 인생의 열두 무대', renderZiwei(pr)+`<p class="body sub" style="margin-top:8px">위 <b>사주 명식</b>(${GLOSS_KO['명식']}) ${noTime?'여섯':'여덟'} 글자가 ‘타고난 기운의 밀도’라면, 이 <b>명반</b>(${GLOSS_KO['명반']})은 ‘인생 무대의 배치도’야. ${(function(){try{const _Z=ziwei(pr);const _base=(_Z&&!_Z.noTime)?'':'아래 풀이는 <b>시주를 뺀 사주 여섯 글자만으로</b> 낸 결과야.';const _leap=(_Z&&_Z.L&&_Z.L.leap)?' 그리고 너는 <b>윤달</b>에 태어났어. 윤달은 앞 달로 볼지 다음 달로 볼지 관법이 갈리는데, 이 앱은 <b>15일 분할법</b>—15일까지는 앞 달, 16일부터는 다음 달—을 써. 그래서 다른 데서 본 명반과 다를 수 있어.':'';return _base+_leap;}catch(e){return '';}})()}</p>`+ziweiStory(pr)+zwAllPalaces(pr)) +
     sec('🧭','나는 어떤 사람일까, 겉부터 속까지', describePerson(pr)+selfVsChart(pr)+personaBody+personLayers(pr)) +   /* 9차 #6: 「세 겹」 정리는 장 끝 */
     loveSec +
     queerSec +
@@ -6229,7 +6270,7 @@ function renderMyDetail(pr){
                               : '이 방식으로 센 구성비 차이는 비교적 <b>완만한</b> 편이야';
         const un='';   /* 일지 십이운성 줄은 10장 대인과 같은 문장이라 뺐다(2026-12-08 소재 되풀이) */
         return `<p class="body">얇다고만 하면 감이 안 오니 정도를 붙일게. 네 <b>${EL[w].name}</b>${neun(EL[w].name)} 글자 속에 숨은 기운까지 더한 구성비로 약 <b>${wp}%</b> — ${deg}${iya(deg.replace(/<[^>]+>/g,''))}. `
-          + `반대로 제일 두꺼운 <b>${EL[s].name}</b>${neun(EL[s].name)} 약 <b>${sp}%</b>라, ${gap}. <span style="color:var(--muted);font-size:13px">(세는 법: ${letters.length}글자에 지지 속 숨은 기운까지 더한, 1장과 같은 자야.)</span>${un}</p>`;
+          + `반대로 제일 두꺼운 <b>${EL[s].name}</b>${neun(EL[s].name)} 약 <b>${sp}%</b>라, ${gap}.${un}</p>`;
       }catch(e){ return ''; } })()+
       (()=>{const Z=ziwei(pr); if(!Z||Z.noTime)return ''; return shaNote(pr,['질액궁']);})()+
       (()=>{ const w=pr.weakEl, _ex=(typeof elemExtremes==='function')?elemExtremes(pr):null, st=(_ex&&_ex.strong)||pr.domEl;
@@ -6979,7 +7020,7 @@ const AVOID_DO={
        weak:'이 사람에게 기대는 게 편해서 네가 스스로 정하는 일이 줄어'},
  비겁:{strong:'둘 다 자기 페이스가 세서 같은 몫을 두고 겨루게 돼. 네 돈·자리·사람을 나눠 가져가는 일이 생겨',
        mid:'처음엔 편한 친구 같은데, 네 몫과 시간을 조금씩 나눠 가져가',
-       weak:'같은 편인 줄 알았는데 네가 기댈수록 네 몫이 그쪽으로 넘어가'}};
+       weak:'같은 편이라고 믿었는데 네가 기댈수록 네 몫이 그쪽으로 넘어가'}};
 function stemPersona(pr){try{return STEM_PERSONA[STEMS[pr.p.ds]]||null;}catch(e){return null;}}
 function fateHTML(pr){
   const fe=fateElement(pr),P=EL_PERSONA[fe],who=attractedLabel();
@@ -7038,7 +7079,7 @@ function fateHTML(pr){
        반대되는 안내가 나갔다(K 편관격: 「위기·마감을 같이 넘기며 가까워져」 + 「예: 지인 소개·단골 가게」).
        격이 잡히면 격만 말하고, 격이 없을 때만 오행 예시로 떨어진다. */
     ["어떤 상황", (()=>{const G=gyeokGuk(pr);const t=G&&FATE_SITU_GYEOK[G.격];
-      return t?`${t}<br><span style="color:var(--muted)">(이 장면을 고른 근거: 네 격 <b>${G.격}</b>)</span>`:`${P.situation}<br><span style="color:var(--muted)">예: ${REL_CONTEXT[fe]}</span>`;})()],
+      return t?`${t}`:`${P.situation}<br><span style="color:var(--muted)">예: ${REL_CONTEXT[fe]}</span>`;})()],
     ...(dwFate?[["만남 무대", `지금 너는 <b>${JOSA(dwFate,'이','가')}</b> 크게 움직이는 10년 위에 있어서, 이 시기의 인연은 그 자리에서 얽히기 쉬워`]]:[]),
     /* 「별자리로」 줄은 지웠다(오너 2026-11-19 「8장에서 별자리 후보 삭제」) — 계절 기준 후보가 궁합의 서양 4원소와 반대로 읽혔다 */
     ...(triAnimals.length?[["띠 궁합", `너는 <b>${pr.animal}띠</b>라 삼합을 이루는 <b>${triAnimals.join('·')}띠</b> 상대와 유난히 편하게 흘러가${(()=>{const y=(typeof YUKMAP!=='undefined'&&YUKMAP[pr.p.db]!=null)?BRANCH_ANIMAL[YUKMAP[pr.p.db]]:null; return y? `. 다만 이건 <b>네 띠(태어난 해)</b> 기준이라 <b>지내기 편한</b> 쪽이고, 위에서 짚은 <b>${y}띠</b>는 <b>배우자궁(태어난 날)</b> 기준이라 <b>깊이 붙는</b> 쪽이야. 답이 둘로 갈리는 게 아니라 <b>보는 자리가 다른 것</b>` : ''; })()}`]]:[]),
@@ -7292,7 +7333,8 @@ function compatibility(me,other,rel0){
      순위는 그대로 두고 평균 자리(57) 둘레로 1.5배 — 연인 85+ 1.3%, 70~84 16%, 40 미만 10.6%(.claude/gptloop/_compat_dist.py bands). */
   const total=Math.max(8,Math.min(98,Math.round(TOTAL_MID+(gunghap*0.4+per*0.3+mar*0.3-(TOTAL_RAW_MID[R0]||58.9))*(TOTAL_SPREAD[R0]||1.5))));
   let verdict,cls;
-  if(total>=85){verdict=R0==='work'?"최고의 파트너":R0==='friend'?"평생 친구":"천생연분";cls="v-soul";} else if(total>=70){verdict="좋은 인연";cls="v-good";}
+  const TOPC=TOP_CUT[R0]||85;
+  if(total>=TOPC){verdict=R0==='work'?"최고의 파트너":R0==='friend'?"평생 친구":"천생연분";cls="v-soul";} else if(total>=70){verdict="좋은 인연";cls="v-good";}
   else if(total>=55){verdict="무난";cls="v-ok";} else if(total>=40){verdict="노력 필요";cls="v-care";}
   else{verdict="조심할 관계";cls="v-avoid";}
   const oname=escapeHtml(other.name);
@@ -7436,18 +7478,18 @@ function compatibility(me,other,rel0){
   // 맺음말
   const oTrait=EL[b].kw[0];
   const closing=(R0==='work'
-    ? (total>=85?`${oname}${neun(oname)} 보기 드문 최고의 파트너야. 같이 맡을 일을 먼저 잡아.`:
+    ? (total>=TOPC?`${oname}${neun(oname)} 보기 드문 최고의 파트너야. 일을 나누는 방식만 처음에 정해 두면 돼.`:
        total>=70?`${oname}${neun(oname)} 서로의 빈자리를 채워 주는 좋은 동료야. 역할만 분명하면 오래가.`:
        total>=55?`${oname}${neun(oname)} 맞춰 갈수록 좋아지는 동료야. 기준 합의가 열쇠야.`:
        total>=40?`${oname}${neun(oname)} 일하는 방식이 다른 만큼 배울 것도 많은 동료야. 속도 늦추고 서로 선 존중해.`:
        `${oname}${neun(oname)} 일하는 방식부터 크게 갈리는 동료야. 역할과 경계를 글로 정해 두고, 가까이 엮일 일은 줄이는 게 서로를 지켜.`)
     : R0==='friend'
-    ? (total>=85?`${oname}${neun(oname)} 보기 드문 평생 친구감이야. 그 편안함 오래 지켜.`:
+    ? (total>=TOPC?`${oname}${neun(oname)} 보기 드문 평생 친구감이야. 그 편안함 오래 지켜.`:
        total>=70?`${oname}${neun(oname)} 서로를 채워 주는 좋은 친구야. 연락만 끊기지 않으면 오래가.`:
        total>=55?`${oname}${neun(oname)} 자주 볼수록 좋아지는 친구야. 먼저 연락하는 게 열쇠야.`:
        total>=40?`${oname}${neun(oname)} 다른 만큼 배울 것도 많은 친구야. 속도 늦추고 서로 선 존중해.`:
        `${oname}${neun(oname)} 기본 합부터 험한 친구야. 자주 보기보다 편할 때 가끔 보는 거리가 오히려 오래가.`)
-    : (total>=85?`${oname}${neun(oname)} 보기 드문 천생연분이야. 지금 그 마음 믿고 가.`:
+    : (total>=TOPC?`${oname}${neun(oname)} 보기 드문 천생연분이야. 지금 그 마음 믿고 가.`:
        total>=70?`${oname}${neun(oname)} 서로를 채워 주는 좋은 인연이야. 솔직함만 안 잃으면 오래가.`:
        total>=55?`${oname}${wa_gwa(oname)}는 노력으로 충분히 좋아지는 사이야. 표현이랑 배려가 열쇠야.`:
        total>=40?`${oname}${neun(oname)} 다른 만큼 배울 것도 많은 사이야. 속도 늦추고 서로 선 존중해.`:
@@ -7477,7 +7519,7 @@ function compatibility(me,other,rel0){
   const yongTie = wk(me.sinLevel)
     ? `너는 ${me.sinLevel} 사주라 <b>용신 ${EL[Ya.yong].name}</b>${iga(EL[Ya.yong].name.charAt(0))} 필요한데, ${oname} 본질이 ${EL[b].name}${iga(EL[b].name.charAt(0))} `+
       (b===Ya.yong?`<b>바로 그 용신 기운</b>이라, 곁에 있는 것만으로 너한테 큰 힘이 돼.`:
-       b===Ya.hee?`용신 다음으로 네 편인 <b>희신</b> 자리라 은근히 너를 받쳐 줘.`:
+       b===Ya.hee?`용신 다음으로 네 편이 되는 <b>희신</b> 자리라 은근히 너를 받쳐 줘.`:
        b===Ya.gi?`네 균형을 흔드는 기운이라, 처음 끌림과 달리 네가 맞춰 주다 지칠 수 있으니 거리 조절이 필요해.`:
        `직접 채워 주진 못해도, 서로의 결을 존중하면 균형을 찾아갈 수 있어.`)
     : `너는 ${me.sinLevel} 사주라 ${/중화/.test(me.sinLevel)?`어느 쪽으로도 크게 안 기울어 있으니`:`기운이 단단한 편이니`}, ${oname}${irang(oname)}은 누가 채워 주기보다 ${JOSA(rel==='same'?'서로 비슷한 힘을 어떻게 나눌지':'서로 다른 방향을 어떻게 맞출지','이','가')} 관건이야.`;
@@ -7572,15 +7614,15 @@ function compatibility(me,other,rel0){
     :soft?(rel==='keIn'?`${oname} 기운이 너를 다잡아 주는 짝`:`네 기운이 ${oname}${eul(oname)} 다잡아 주는 짝`)
     :rel==='keIn'?`${oname} 기운이 너를 누르는 상극`
     :`네 기운이 ${oname}${eul(oname)} 누르는 상극`;
-  const tldr = (R0!=='love'&&total>=85)?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${relPhrase}에 합까지 잘 맞아서 너한텐 진짜 드문 ‘찐’ ${R0==='work'?'파트너야':'친구야'}. ${R0==='work'?'기회 있을 때 같이 맡을 일을 먼저 잡아.':'이런 사이는 흔치 않으니 오래 챙겨.'}`
+  const DIMW={감정:R0==='work'?'소통하는 결':'감정을 주고받는 결',체질:R0==='love'?'몸과 에너지 케미':'에너지와 속도의 합',재물:'돈을 대하는 호흡',혼인:'오래 함께할 안정감',의리:'서로를 챙기는 의리',협업:'일을 나누는 호흡'};
+  const tldr = (R0!=='love'&&total>=TOPC)?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${relPhrase}에 ${(yuk||tri)?'합까지 잘 맞아서':(dimsRank[0][1]>=75||gunghap<75)?`${DIMW[dimsRank[0][0]]}(${dimsRank[0][1]}점)까지 높아서`:'사주 기본 궁합이 워낙 좋아서'} 너한텐 진짜 드문 ‘찐’ ${R0==='work'?'파트너야':'친구야'}. ${R0==='work'?'일을 나누는 방식만 처음에 정해 두면 돼.':'이런 사이는 흔치 않으니 오래 챙겨.'}`
     : (R0!=='love'&&total>=70)?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${relPhrase} 흐름이라 꽤 잘 맞는 ${R0==='work'?'동료야':'친구야'}. ${R0==='work'?'지금 그 역할 분담만 잃지 마.':'지금 그 편안함만 잃지 마.'}`
-    : total>=85?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${relPhrase}에 일지까지 잘 맞아서 너한텐 진짜 드문 ‘찐’이야. 머뭇대다 놓치면 두고두고 생각나니까 잡아.`
+    : total>=TOPC?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${relPhrase}에 일지까지 잘 맞아서 너한텐 진짜 드문 ‘찐’이야. 머뭇대다 놓치면 두고두고 생각나니까 잡아.`
     : total>=70?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${relPhrase} 흐름이라 꽤 잘 맞는 짝이야. 지금 그 솔직함만 잃지 마.`
     : total>=55?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${JOSA(relPhrase,'이라','라')} 솔직히 무난해. 표현 한 끗만 더 하면 확 달라지는데, 안 되면 딱 무난에서 끝나.`
     : total>=40?`결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${JOSA(relPhrase,'이라','라')} 이대로 가면 서로 지쳐. 페이스 조절 못 하면 답 없어.`
     : `결론부터 말할게, <b>${oSig}</b>인 ${oname}. ${JOSA(relPhrase,'이라','라')} 기본 합부터 험한 편이야. 가까이 갈수록 소모가 크니, <b>거리와 기대를 먼저 정해 두는 게</b> 이 관계를 지키는 방법이야.`;
   /* ── 우리 둘만의 하이라이트 / 주의보 (이 조합에서만 나오는 한 줄) ── */
-  const DIMW={감정:R0==='work'?'소통하는 결':'감정을 주고받는 결',체질:R0==='love'?'몸과 에너지 케미':'에너지와 속도의 합',재물:'돈을 대하는 호흡',혼인:'오래 함께할 안정감',의리:'서로를 챙기는 의리',협업:'일을 나누는 호흡'};
   const best=dimsRank[0], worst=dimsRank[dimsRank.length-1];
   const jiBond = yuk?`일지 <b>${ubCh}·${JOSA(vbCh,'이','가')}</b> 육합으로 다정하게 묶인 데다, `:tri?`일지 <b>${ubCh}·${JOSA(vbCh,'이','가')}</b> 삼합으로 손발이 맞는 데다, `:(sameJi&&!selfHyung)?`일지가 똑같이 <b>${JOSA(ubCh,'이라','라')}</b> 바탕이 닮은 데다, `:'';
   const jiClash = chung?`일지 <b>${ubCh}·${JOSA(vbCh,'이','가')}</b> 충으로 부딪히는 자리라 `:hyung?`일지에 형이 들어 가까울수록 날이 서기 쉬운 자리라 `:hae?`일지에 해가 있어 오해가 조용히 쌓이는 자리라 `:'';
@@ -8122,7 +8164,7 @@ function openCompatReport(cid){
     chapters=tmp.innerHTML;
   }
   const d=det.dataset;
-  rv.innerHTML=`<div class="rep-top"><b>${d.ric||'💞'} ${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)} 궁합 보고서</b><button class="rep-close" onclick="closeCompatReport('user')">✕ 닫기</button></div><div class="rep-body"><div class="rep-cover"><h2>${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)}</h2><div class="rc-sub">${escapeHtml(d.rsub)}</div><div class="rc-score" style="color:${scoreColor(+d.rtotal)}">${d.rtotal}<small style="font-size:16px;color:var(--muted)"> /100 · ${escapeHtml(d.rverdict)}</small></div><div class="rc-sub" style="font-size:12px;margin-top:6px">${totalMixNote(d.rrel)}</div></div>
+  rv.innerHTML=`<div class="rep-top"><b>${d.ric||'💞'} ${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)} 궁합 보고서</b><button class="rep-close" onclick="closeCompatReport('user')">✕ 닫기</button></div><div class="rep-body"><div class="rep-cover"><h2>${escapeHtml(d.rmy)} × ${escapeHtml(d.rname)}</h2><div class="rc-sub">${escapeHtml(d.rsub)}</div><div class="rc-score" style="color:${scoreColor(+d.rtotal,d.rrel)}">${d.rtotal}<small style="font-size:16px;color:var(--muted)"> /100 · ${escapeHtml(d.rverdict)}</small></div><div class="rc-sub" style="font-size:12px;margin-top:6px">${totalMixNote(d.rrel)}</div></div>
       ${chapters}
       <p class="body sub" style="text-align:center;color:var(--muted);margin-top:20px">사주×자미두수 기반 · 두 사람의 명식에서 계산된 보고서야</p></div>`;
   rv.classList.add('on'); rv.scrollTop=0; document.body.style.overflow='hidden';
@@ -8294,7 +8336,7 @@ function glossFirstUse(root, over){
              강조 태그가 단어를 쪼개도 블록 내 실제 문자 위치를 확인한다. */
           while(i>=0){
             const pos=nodeOffset+i, prev=hostText.charAt(pos-1);
-            const longer=terms.some(t=>t.length>w.length&&t.startsWith(w)&&hostText.slice(pos,pos+t.length)===t)||/[격살]/.test(hostText.charAt(pos+w.length));
+            const longer=terms.some(t=>t.length>w.length&&t.startsWith(w)&&hostText.slice(pos,pos+t.length)===t)||/[격살]/.test(hostText.charAt(pos+w.length))||(/인$/.test(w)&&hostText.charAt(pos+w.length)==='데');
             if(!/[가-힣A-Za-z0-9]/.test(prev)&&!longer) break;
             i=s.indexOf(w,i+1);
           }
@@ -8324,6 +8366,11 @@ function glossFirstUse(root, over){
               if(dep<=0){ ok=true; break; }
             }
             if(!ok) continue; }
+          /* ★패치 51(K4): 위 검사는 블록 안 <어느> 등장이 괄호 밖이면 통과시켜, 정작 삽입은 괄호 안 등장에
+             붙었다 — 「해(역마(이동))」. 실제 삽입 자리의 깊이를 본다. */
+          { const _hp=nodeOffset+i; let _d=0;
+            for(let r=0;r<_hp;r++){ const c2=hostText.charAt(r); if(c2==='('||c2==='（') _d++; else if(c2===')'||c2==='）') _d--; }
+            if(_d>0) continue; }
           const before=i>0?s.charAt(i-1):'';
           if(before==='·'||after==='·') continue;
           if(GLOSS_SKIP[w] && after===GLOSS_SKIP[w]) continue;
@@ -9930,14 +9977,14 @@ function renderCompatList(){
                                  : [`낮, ${_pk[0]}`,`오후, ${_pk[1]}`,`저녁, ${_pk[2]}`,`마무리, 다음 약속 날짜만 잡고 가볍게 헤어지기`]; }catch(e){}
     }
     const det=document.createElement('details');det.className='comp';
-    det.dataset.cid=c.id; det.dataset.rname=c.name; det.dataset.rtotal=r.total; det.dataset.rverdict=r.verdict;
+    det.dataset.cid=c.id; det.dataset.rname=c.name; det.dataset.rtotal=r.total; det.dataset.rrel=r.rel||'love'; det.dataset.rverdict=r.verdict;
     det.dataset.rmy=myName; det.dataset.rsub=`${op.dayStem}${BRANCHES[op.p.db]}일주 · ${op.animal}띠`;
     det.dataset.ric=M.ic; det.dataset.rrel=rel;
-    det.innerHTML=`<summary><div class="person-row"><div class="elcircle" style="--c:${EL[op.dayEl].hex}">${EL[op.dayEl].name}</div><div class="info"><div class="pr-name"><b>${escapeHtml(c.name)}</b>${M.tag?`<span class="verdict" style="background:var(--mint);color:var(--gold)">${M.ic} ${M.tag}</span>`:''}<span class="verdict ${r.cls}">${r.verdict}</span></div><small>${op.dayStem}${BRANCHES[op.p.db]}일주 · ${op.animal}띠</small></div><div class="score" style="color:${scoreColor(r.total)}">${r.total}<small>총점</small></div></div></summary><div class="comp-body">
+    det.innerHTML=`<summary><div class="person-row"><div class="elcircle" style="--c:${EL[op.dayEl].hex}">${EL[op.dayEl].name}</div><div class="info"><div class="pr-name"><b>${escapeHtml(c.name)}</b>${M.tag?`<span class="verdict" style="background:var(--mint);color:var(--gold)">${M.ic} ${M.tag}</span>`:''}<span class="verdict ${r.cls}">${r.verdict}</span></div><small>${op.dayStem}${BRANCHES[op.p.db]}일주 · ${op.animal}띠</small></div><div class="score" style="color:${scoreColor(r.total,r.rel)}">${r.total}<small>총점</small></div></div></summary><div class="comp-body">
         ${hashRow(r.tags)}
         ${tldrBox(r.tldr)}
         <div class="donuts">
-          ${scoreDonut('총점',r.total)}${scoreDonut('성격',r.personality)}${scoreDonut('감정',r.emo)}
+          ${scoreDonut('총점',r.total,r.rel)}${scoreDonut('성격',r.personality)}${scoreDonut('감정',r.emo)}
           ${scoreDonut('체질',r.phys)}${scoreDonut('재물',r.wealthFit)}${scoreDonut(M.donut,r.marriage)}
         </div><p class="body sub" style="font-size:12px;color:var(--muted);margin:4px 2px 0">※ ${totalMixNote(rel)}</p>
         ${rel==='love'?'':`<p class="body sub" style="font-size:12px;color:var(--muted);margin:4px 2px 0">※ ${rel==='friend'?'<b>의리</b>는 띠·일지의 합충과 두 일간의 생극으로 본 값이야.':'<b>협업</b>은 대표 십성의 역할 짝(예: 식상→재성은 기획→성과)과 월지의 합충으로 본 값이야. 역할 짝 점수는 고전 규칙이 아니라 <b>이 앱이 정한 규칙</b>이야.'}</p>`}
@@ -9974,7 +10021,7 @@ function renderCompatList(){
         <div class="chapter"><div class="ch-h"><span class="ch-n">둘</span><div class="ch-tt"><div class="ch-t">성격궁합</div><div class="ch-s">닮은 결, 부딪히는 결</div></div></div><p class="body" >${r.storyPersonality}</p><div class="info-grid"><div class="info-card wide"><div class="lab">${M.styleLab}</div><div class="val" style="font-weight:500">${M.styleVal}</div></div><div class="info-card wide"><div class="lab">💬 잘 통하는 대화 주제</div><div class="val" style="font-weight:500">${r.talk}</div></div></div><div class="twocol" style="margin-top:10px"><div><div class="mc-section" style="color:var(--good)">💚 잘 맞는 결</div><ul class="clean">${r.goods.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><div class="mc-section" style="color:var(--bad)">💔 부딪히는 결</div><ul class="clean">${r.cautions.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
           ${chPersonMore(me,op,c.name,rel)}${relCoreHTML(me,op,c.name,rel,'role',r)}</div><div class="chapter"><div class="ch-h"><span class="ch-n">셋</span><div class="ch-tt"><div class="ch-t">${M.emoT}</div><div class="ch-s">${rel==='work'?'의사소통과 감정 처리 방식':rel==='friend'?'마음을 주고받는 방식':'마음을 주고받는 방식'}</div></div></div><p class="body" >${r.storyEmotion}</p>
           ${chEmoMore(me,op,c.name,rel)}${relCoreHTML(me,op,c.name,rel,'talk',r)}
-          <div class="info-grid"><div class="info-card wide"><div class="lab">🚫 서운할 때, 이 말만은 금지</div><div class="val" style="font-weight:500">${nowordCard}</div></div></div></div><div class="chapter"><div class="ch-h"><span class="ch-n">넷</span><div class="ch-tt"><div class="ch-t">인연궁합</div><div class="ch-s">${M.fateS}</div></div></div><p class="body" ><b style="color:${scoreColor(r.total)}">‘${r.verdict}’.</b> ${r.storyInyeon}</p><p class="body sub">${r.dynamic}</p>
+          <div class="info-grid"><div class="info-card wide"><div class="lab">🚫 서운할 때, 이 말만은 금지</div><div class="val" style="font-weight:500">${nowordCard}</div></div></div></div><div class="chapter"><div class="ch-h"><span class="ch-n">넷</span><div class="ch-tt"><div class="ch-t">인연궁합</div><div class="ch-s">${M.fateS}</div></div></div><p class="body" ><b style="color:${scoreColor(r.total,r.rel)}">‘${r.verdict}’.</b> ${r.storyInyeon}</p><p class="body sub">${r.dynamic}</p>
           ${unsGyeokCompat(me,op,c.name)}
           ${sinsalCompat(me,op,c.name)}
           ${sihwaCross(me,op,c.name)}
@@ -10040,8 +10087,10 @@ function renderCompatList(){
     box.appendChild(det);
   });
 }
-function scoreColor(s){return s>=85?'#1f7a72':s>=70?'var(--good)':s>=55?'var(--ok)':s>=40?'var(--care)':'var(--bad)';}
-function scoreDonut(label,val){const c=scoreColor(val);return `<div class="donut"><div class="donut-c" style="background:conic-gradient(${c} ${val}%, var(--lav) 0)"><b style="color:${c}">${val}</b></div><div class="donut-l">${label}</div></div>`;}
+/* 패치 64: 최상위 등급 문턱을 관계마다(연인 85 · 친구 82 · 직장 81) — 등급 비율을 연인 1.8% 언저리로 맞춤(compat_dist 4,000쌍) */
+const TOP_CUT={love:85,friend:82,work:81};
+function scoreColor(s,rel){return s>=(TOP_CUT[rel]||85)?'#1f7a72':s>=70?'var(--good)':s>=55?'var(--ok)':s>=40?'var(--care)':'var(--bad)';}
+function scoreDonut(label,val,rel){const c=scoreColor(val,rel);return `<div class="donut"><div class="donut-c" style="background:conic-gradient(${c} ${val}%, var(--lav) 0)"><b style="color:${c}">${val}</b></div><div class="donut-l">${label}</div></div>`;}
 function hashRow(tags){return `<div class="hashrow">${(tags||[]).slice(0,3).map(t=>`<span class="htag">${t}</span>`).join('')}</div>`;}
 function tldrBox(txt){return `<div class="tldr"><span class="ti">💬</span><span class="tx">${txt}</span></div>`;}
 function zwPalTags(pr,pal){const Z=ziwei(pr);if(!Z||Z.noTime)return null;const sp=zwStarsAtPal(Z,pal);if(!sp.stars.length)return null;
@@ -11364,16 +11413,18 @@ function askText(pr,cat){
   const _sib=ASK_CATS.filter(c=>ASK_PALACE[c]===ASK_PALACE[cat]);
   const _skip=(Math.max(0,_sib.indexOf(cat))+ASK_CATS.indexOf(_sib[0]))%3;
   /* ★5차 A5·A6(2026-11-18): 축 다섯 중 분야마다 두 개만(순번으로 돌림) — 한 사람이 분야 셋만 읽어도 같은 문단이던 것을 가른다.
-     각 축 문장은 원래 문구 그대로. 리듬은 「일지 기준」을 밝힌다(timing 은 월지 운성을 쓴다). */
+     각 축 문장은 원래 문구 그대로. 리듬 표지는 일지면 「태어난 날 기준」, 집≠밖일 때 일·팁은 월지라 「일터 기준」(패치 62). timing 은 월지 운성을 쓴다. */
   const _ci=Math.max(0,ASK_CATS.indexOf(cat));
   const _segWay=cat==='burnout'?'지금은 잘 풀리는 길보다 <b>회복이 먼저</b>야.':[`너는 <b>${_way}</b> 제일 잘 풀려.`,`네 힘이 제대로 붙는 건 <b>${_way}</b>야.`,`결이 살아나는 순간은 <b>${_way}</b>고.`,`<b>${_way}</b> 네 판이 열려.`][_ci%4];
   const _segGi=(_stEl!==displayWeak)?`기운은 <b>${JOSA(_stEl,'이','가')}</b> 세고 <b>${JOSA(displayWeak,'이','가')}</b> 옅은 편이라 ${_stEl==='토'||_stEl==='금'||_stEl==='수'?'한 박자 재고 움직이는':'먼저 움직이고 다듬는'} 게 너답지.`:'';
   /* 리듬 문장은 같은 표(UNSEONG_DESC)의 다른 칸(self·tip·work)을 분야마다 돌려 같은 문장이 반복되지 않게 */
   const _UD=(_uS&&UNSEONG_DESC[_uS.일지])||null;
+  /* 패치 62·63: 집(일지)≠밖(월지)이면 일·팁은 1장처럼 월지 쪽(「일터 기준」). 연애는 집 쪽이라 일지 그대로 */
+  const _UM=(cat!=='love'&&_uS&&_uS.월지&&_uS.월지!==_uS.일지&&UNSEONG_DESC[_uS.월지])||null, _uW=_UM?_uS.월지:(_uS&&_uS.일지);
   const _segRhy=_uAct?(['burnout','health','conflict','family','timing'].includes(cat)?`지금 네 리듬(태어난 날 기준)은 이래. ${_uAct}.`
     :_UD?[`지금 네 리듬은 태어난 날 기준 <b>${_uS.일지}</b>(${_UD.kw}) 자리야 — ${_UD.self}.`,
-          `태어난 날 기준 리듬이 <b>${_uS.일지}</b>(${_UD.kw})라, ${_UD.tip||_UD.self}.`,
-          `<b>${_uS.일지}</b>(${_UD.kw})의 리듬이라 ${_UD.work||_UD.self}.`][_ci%3]:''):'';
+          `${_UM?'일터 기준':'태어난 날 기준'} 리듬이 <b>${_uW}</b>(${(_UM||_UD).kw})${ira(_uW)}, ${(_UM||_UD).tip||(_UM||_UD).self}.`,
+          `${_UM?'일터에선 ':''}<b>${_uW}</b>(${(_UM||_UD).kw})의 리듬이라 ${(_UM||_UD).work||(_UM||_UD).self}.`][_ci%3]:''):'';
   const _segRoot=(()=>{const _cp=ASK_PALACE[cat];const _cn=_PALROOT[_cp]||_PALROOT[_cp==='교우궁'?'노복궁':'']||'';if(!_root||!_cn) return '';if(_cp===_bp) return '';return `이 고민 자체는 <b>${_cn}</b> 자리인데, 네 무게 중심은 <b>${_root}</b>에 있어. `+[`거기가 흔들리면 이 고민도 같이 흔들려.`,`거기부터 세우면 이 고민은 따라서 정리돼.`,`그러니 이 고민은 거기와 같이 봐야 풀려.`,`그 무게가 이 고민에도 같이 얹힌다는 걸 알아 둬.`][_ci%4];})();
   const _segBj=(_bj0&&['job','love','exam','biz','money'].includes(cat))?`네 명반엔 <b>${(_bj0.뜻||'').split('. ').pop()}</b>이 하나 있어. `+[`혼자 말고 그 손을 빌려.`,`이 고민도 혼자 앓지 말고 그쪽에 한 번 기대 봐.`,`도움을 청하는 게 약점이 아니라 네 구조야.`,`막히면 그 자리에서 답이 나올 때가 많아.`][_ci%4]:'';
   /* 공통 축(방식·기운)은 분야마다 하나만 번갈아, 사람마다 크게 갈리는 축(리듬·무게중심·보좌성)은 둘 — 비슷한 명식 짝(A↔P)도 갈리게 */
@@ -11455,7 +11506,7 @@ function todayAskLine(pr,cat){
       토:['묵직하게 다지기 좋은 날이야','굳어서 답답해지기 쉬운 날이야','평평하게 무난한 날이야'],
       금:['매듭짓고 정리하기 좋은 날이야','날이 서서 부딪히기 쉬운 날이야','건조하고 잔잔한 날이야'],
       수:['흐름 타고 풀어 가기 좋은 날이야','가라앉아 처지기 쉬운 날이야','고요히 흘러가는 날이야']};
-    const head=(DAYMOOD[dEl]||['기운이 네 편인 날이야','살짝 맞바람인 날이야','무난한 날이야'])[idx];
+    const head=(DAYMOOD[dEl]||['기운이 네 편이 되는 날이야','살짝 맞바람인 날이야','무난한 날이야'])[idx];
     const act=(ACT[cat]||['이 고민에 작은 행동 하나 얹기','결정은 미루고 정보만 모으기','평소 페이스로 다루기'])[idx];
     /* ★오늘 일진이 <내 일간에게 무엇인지>(십성)를 붙인다(2026-11-18). 용신 억부 변경으로 H(갑목 신약)의 경신일이 순풍→중립이 되며
        같은 기운 구도의 I 와 상담 건강 답이 0.853 으로 겹쳤다(기준 0.85). 기준선을 옮기지 않고, 원래 사람마다 다른 값(일간 기준 십성)을 드러낸다. */
