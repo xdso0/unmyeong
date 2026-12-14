@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 자미두수 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-11.4';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-15.1';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -3642,7 +3642,7 @@ function flowStory(pr){
     const kind=el===Y.yong||el===Y.hee;
     const how = age<19 ? `지금은 배우고 몸을 키우는 때라, 이 10년은 <b>${A.dom||'이'}</b> 쪽 경험을 넓게 쌓아 두는 데 써.`   /* N2 */
       : age>=65 ? (cur.tone==='bad'?`이 10년은 대운표에서 역풍이라 벌이기보다 <b>${A.dom||'일'}</b> 쪽 일을 정리하고 몸을 먼저 챙겨.`:`이 10년은 벌이기보다 <b>${A.dom||'일'}</b> 쪽 일을 다듬고 물려줄 것을 정하는 데 써.`)
-      : cur.tone==='good' ? (heavy?`이 10년은 대운표에서 순풍인데 그 바람은 <b>아래 글자</b>에서 와. 위 글자가 가리키는 <b>${A.dom||'일'}</b> 쪽은 네겐 짐이라 새로 벌이지 말고, 하던 일을 넓히는 데 써.`:`이 10년은 대운표에서 순풍이라 <b>벌이는 10년</b>이야. ${A.go||''}에 힘을 실어.`)
+      : cur.tone==='good' ? (heavy?`이 10년은 대운표에서 순풍인데 그 바람은 <b>아래 글자</b>에서 와. 위 글자가 가리키는 <b>${A.dom||'일'}</b> 쪽은 네겐 짐이라 새로 벌이지 말고, 하던 일을 넓히는 데 써.`:(()=>{try{return unseong(pr)['월지']==='제왕';}catch(e){return false;}})()?`이 10년은 대운표에서 순풍이라 <b>키우는 10년</b>이야. 다만 월지가 제왕(정점 근처에서 출발)이라, ${A.go||'하던 일'} 쪽도 새 판을 늘리기보다 쥔 것의 질을 올리는 데 힘을 실어.`:`이 10년은 대운표에서 순풍이라 <b>벌이는 10년</b>이야. ${A.go||''}에 힘을 실어.`)
       : cur.tone==='bad' ? (kind?`이 10년은 대운표에서 역풍이지만 위 글자는 네 편이야. ${A.go||''}만 작게 이어 가고 나머지는 지켜.`:`이 10년은 대운표에서 역풍이라 <b>지키는 10년</b>이야. ${JOSA(A.keep||'','은','는')} 줄이고, 들어온 걸 지키는 데 써.`)
       : `이 10년은 크게 기울지 않아. ${JOSA(A.go||'','은','는')} 작게 시험해 보고 되는 것만 넓혀.`;
     return `<p class="body">지금 지나는 <b>${cur.age}~${cur.age+9}세 ${cur.gz} 대운</b>의 위 글자 <b>${cur.gz.charAt(0)}</b>${neun(cur.gz.charAt(0))} 네 일간에게 ${sipWithHint(sp)}${iya(sp)}. ${how}</p>`;
@@ -4073,7 +4073,7 @@ const MONEY_DO={
 };
 /* ★일간 오행 5종 -> 천간 10종(2026-09-22). 같은 목이어도 큰 나무와 덩굴은 돈이 붙는
    자리가 다르다. 사용처 한 곳이라 갈아 끼운다. 원문 다섯은 맞는 천간에 그대로 둔다. */
-const MONEY_DONT_WHY={갑:'밀어붙여 키우는 결이라 크게 벌일 때 새',을:'여러 갈래로 뻗는 결이라 작은 데서 조금씩 새',병:'기분이 오를 때 지갑이 열리는 결이라 들뜬 날 새',정:'마음 쓰는 사람에게 약한 결이라 정으로 새',무:'쥔 걸 지키려는 결이라 놓을 때를 놓쳐 새',기:'남 사정을 먼저 챙기는 결이라 내 몫이 밀리며 새',경:'기준이 높은 결이라 고르다 때를 놓쳐 새',신:'흠에 예민한 결이라 바꾸는 데서 새',임:'크게 보는 결이라 잔고 같은 작은 숫자를 놓쳐 새',계:'불안할 때 움직이는 결이라 옮겨 다니다 새'};   /* patch116: 「하지 마」 줄의 이유(일간 성정) */
+const MONEY_DONT_WHY={갑:'밀어붙여 키우는 결이라 크게 벌일 때 새',을:'여러 갈래로 뻗는 결이라 작은 데서 조금씩 새',병:'기분이 오를 때 지갑이 열리는 결이라 들뜬 날 새',정:'마음 쓰는 사람에게 약한 결이라 정으로 새',무:'쥔 걸 지키고 품은 사람을 끝까지 감싸는 결이라, 놓을 때를 놓치거나 묻지 않고 내줘서 새',기:'남 사정을 먼저 챙기는 결이라 내 몫이 밀리며 새',경:'기준이 높은 결이라 고르다 때를 놓치거나, 남의 허술함을 못 넘겨 관계 값으로 새',신:'흠에 예민한 결이라 바꾸는 데서 새',임:'크게 보는 결이라 잔고 같은 작은 숫자를 놓쳐 새',계:'불안할 때 움직이는 결이라 옮겨 다니다 새'};   /* patch116: 「하지 마」 줄의 이유(일간 성정) */
 const MONEY_DONT={
  갑:["빚내서 벌이는 확장(레버리지가 네 최대 함정)","지인과의 동업·보증, 특히 의리로 하는 결정","시작만 하고 방치하는 계좌·구독 늘리기"],
  을:["갈래를 너무 늘려 관리가 안 되는 것","작은 지출이라 괜찮다고 넘기는 것(합치면 제일 크다)","서운한 걸 쌓아 뒀다 한꺼번에 돈으로 푸는 것"],
@@ -5421,10 +5421,10 @@ function innerOuter(pr){
     const noneLine=`<p class="body">특이한 건, <b>안에 숨은 기운이 겉에도 전부 드러나 있다</b>는 거야. 겉과 속의 종류가 같다는 뜻이라 <b>보이는 대로의 사람</b>에 가까워. 숨겨 둔 카드가 적어서 오해를 덜 사고 관계가 단순한 대신, <b>반전의 여지도 적어서</b> 한번 각인된 인상을 바꾸기가 어려워. 새로운 자리에선 첫인상 관리가 유난히 중요한 구조야.</p>`;
     /* HIDDEN_SIP은 세부 십성 10종. 겉의 편관과 속의 정관처럼 같은 계열이
        양쪽에 있을 수 있으므로, 계열 전체가 숨었다거나 겉에는 없다고 단정하지 않는다. */
-    const rows=(()=>{ const g=new Set(), out=[], nmSeen=new Set();
+    const rows=(()=>{ const g=new Set(), out=[], nmSeen=new Map();
       uniq.forEach(x=>{ if(out.length>=3||g.has(x.grp)) return;
         const H=HIDDEN_SIP[x.sip]; if(!H) return; g.add(x.grp);
-        out.push(`<li><b>${H.n}</b>(${x.sip}). ${(nms=>nms.length>1?`<b>${x.br}</b> 안의 <b>${x.stem}</b>${eul(x.stem)} 비롯해 <b>${nms.map(n=>n+'지').join('·')}</b>에 걸쳐 숨어 있어서, 한 자리에 묶이지 않고 여러 자리에서 나오는 쪽이야. `:`<b>${x.br}</b>(${x.nm}지) 안의 <b>${x.stem}</b>에 숨어 있어서, ${nmSeen.has(x.nm)?`<span class="nogl">위의 ${x.nm}지 줄처럼</span> 같은 자리에서`:(nmSeen.add(x.nm),({연:'집안이나 오래 알던 사람들 사이에서',월:'일터에서 일이 몰릴 때',일:'배우자처럼 가장 가까운 사람 앞에서',시:'나이가 들수록, 아랫사람이나 자녀 앞에서'})[x.nm]||'특정한 자리에서')} 나오는 쪽이야. `)(nmsOf[x.sip]||[x.nm])}${outSip.size&&[...outSip].some(s=>({비견:'비겁',겁재:'비겁',식신:'식상',상관:'식상',편재:'재성',정재:'재성',편관:'관성',정관:'관성',편인:'인성',정인:'인성'})[s]===x.grp)?'같은 계열이 겉에도 있으니 이 성향 전체가 숨겨졌다는 뜻은 아니야. ':''}${H.d.split(/(?<=[.?]) /)[0]}</li>`); });   /* 9차 #6: 질문은 목록 끝에 하나로 */
+        out.push(`<li><b>${H.n}</b>(${x.sip}). ${(nms=>nms.length>1?(nms.forEach(n=>nmSeen.has(n)||nmSeen.set(n,'m')),`<b>${x.br}</b>(${x.nm}지) 안의 <b>${x.stem}</b>${eul(x.stem)} 비롯해 <b>${nms.filter(n=>n!==x.nm).map(n=>n+'지').join('·')}</b>에도 숨어 있어서, ${nms.map(n=>({연:'집안이나 오래 알던 사람들 사이에서도',월:'일이 몰리는 일터에서도',일:'가장 가까운 사람 앞에서도',시:'아랫사람이나 자녀 앞에서도'})[n]||'').filter(Boolean).join(', ')} 나오는 쪽이야. `):`<b>${x.br}</b>(${x.nm}지) 안의 <b>${x.stem}</b>에 숨어 있어서, ${nmSeen.get(x.nm)==='s'?`<span class="nogl">위에 적은 ${x.nm}지</span>와 같은 자리에서`:nmSeen.get(x.nm)==='m'?(nmSeen.set(x.nm,'s'),`<span class="nogl">위에 적은 ${x.nm}지</span>와 같이, ${({연:'집안이나 오래 알던 사람들 사이에서',월:'일이 몰리는 일터에서',일:'가장 가까운 사람 앞에서',시:'아랫사람이나 자녀 앞에서'})[x.nm]||'특정한 자리에서'}`):(nmSeen.set(x.nm,'s'),({연:'집안이나 오래 알던 사람들 사이에서',월:'일터에서 일이 몰릴 때',일:'배우자처럼 가장 가까운 사람 앞에서',시:'나이가 들수록, 아랫사람이나 자녀 앞에서'})[x.nm]||'특정한 자리에서')} 나오는 쪽이야. `)(nmsOf[x.sip]||[x.nm])}${outSip.size&&[...outSip].some(s=>({비견:'비겁',겁재:'비겁',식신:'식상',상관:'식상',편재:'재성',정재:'재성',편관:'관성',정관:'관성',편인:'인성',정인:'인성'})[s]===x.grp)?'같은 계열이 겉에도 있으니 이 성향 전체가 숨겨졌다는 뜻은 아니야. ':''}${H.d.split(/(?<=[.?]) /)[0]}</li>`); });   /* 9차 #6: 질문은 목록 끝에 하나로 */
       return out.join(''); })();
     /* 목록이 비면 약속만 하고 안 지키는 글이 된다. 그럴 땐 위 분기로 보낸다. */
     if(!rows) return outLine+noneLine;
@@ -7107,7 +7107,7 @@ function fateHTML(pr){
      <div class="mc-section">한눈에 보기</div>
      ${(()=>{const S=kvSplit(kv,FATE_ME_KEYS,FATE_ME_DROP,'왜 이 사람인가, 네 쪽 이유');return `<div class="kv">${S.table}</div>${S.why}`;})()}
      ${zwFused}
-     <div class="mc-section">관계가 깊어지는 방식</div><p class="body sub">${P.develop}${MF?` <br><b>${myoStar} 명궁인 너</b>는 ${JOSA(MF.me,'이라','라')}, ${MF.fill} 관계가 한 단계씩 깊어져.`:''}${(()=>{const U=unseong(pr),D=UNSEONG_DESC[U.일지];return D?` <br><b>가까워진 뒤 깊어지는 리듬은 ‘${U.일지}’(${D.kw}) 단계</b>야. ${D.pace}. ${D.develop}.`:'';})()}</p><div class="mc-section">이런 신호면 ‘얘다’ 싶어</div><ul class="clean">${signs.map(s=>`<li>${s}</li>`).join('')}</ul><div class="mc-section">💬 연락·대화의 결, 이렇게 다가와</div><p class="body sub">${FATE_TALK[fe]}${FS?`<br><b>부부궁 ${zwSt1}의 결이 얹히면</b>, ${FS.talk}.`:''}${MF?`<br>그리고 너는 <b>${myoStar} 명궁</b>의 결을 알아봐 주는 연락의 온도에서 마음이 열려.`:''}</p><div class="mc-section">🚀 만남을 앞당기는 4가지</div><ul class="clean"><li><b>연습 장소</b>, ${P.places[0]}, ${P.places[2]} 같은 곳에 정기적으로 가. ${(()=>{const w=(fatePick(pr)||{}).win; return w&&ageNow(pr)>=19?((()=>{const d=new Date(), m=d.getMonth()+1, st=parseInt(FATE_MON[w.el]||'0',10); return w.y===d.getFullYear()&&st&&m>=st&&m<=(FATE_MON_END[w.el]||12);})()?`지금이 바로 그 창이야(<b>${w.y}년 ${FATE_MON[w.el]||''}</b>). 지금 그 자리에 다니고 있어야 만나.`:`창이 열릴 때 이미 그 자리에 다니고 있어야 만나.`):'창이 열릴 때 이미 그 자리에 다니고 있어야 만나.';})()}</li><li><b>타이밍 맞추기</b>. ${(()=>{const w=(fatePick(pr)||{}).win; return w&&FATE_MON[w.el]&&ageNow(pr)>=19?`창이 열리는 <b>${FATE_MON[w.el]}</b>엔 그 달 기운이 이 인연 쪽으로 기울어서, 약속을 평소보다 하나 더 잡아.`:'날을 고를 땐 15장 택일 날을 먼저 봐. 네 명식으로 고른 날이라서야.';})()} 포인트 색은 <b>${Lf.color}</b> 계열이 이 인연의 기운(${EL[fe].name})을 띠는 색이야.</li><li><b>말해 두기</b>, 주변에 ‘${EL[fe].kw[0]}${zwTags&&zwTags[0]&&zwTags[0]!==EL[fe].kw[0]?`·${zwTags[0]}`:`·${EL[fe].kw[1]||''}`} 느낌인 사람 있으면 소개해 줘’라고 구체적으로 말해 둬. 운명도 경로가 있어야 와.</li>
+     <div class="mc-section">관계가 깊어지는 방식</div><p class="body sub">${P.develop}${MF?` <br><b>${myoStar} 명궁인 너</b>는 ${JOSA(MF.me,'이라','라')}, ${MF.fill} 관계가 한 단계씩 깊어져.`:''}${(()=>{const U=unseong(pr),D=UNSEONG_DESC[U.일지];return D?` <br><b>가까워진 뒤 깊어지는 리듬은 ‘${U.일지}’(${D.kw}) 단계</b>야. ${D.pace}. ${D.develop}.`:'';})()}</p><div class="mc-section">이런 신호면 ‘얘다’ 싶어</div><ul class="clean">${signs.map(s=>`<li>${s}</li>`).join('')}</ul><div class="mc-section">💬 연락·대화의 결, 이렇게 다가와</div><p class="body sub">${FATE_TALK[fe]}${FS?`<br><b>부부궁 ${zwSt1}의 결이 얹히면</b>, ${FS.talk}.`:''}${MF?`<br>그리고 너는 <b>${myoStar} 명궁</b>의 결을 알아봐 주는 연락의 온도에서 마음이 열려.`:''}</p><div class="mc-section">🚀 만남을 앞당기는 4가지</div><ul class="clean"><li><b>연습 장소</b>, ${P.places[0]}, ${P.places[2]} 같은 곳에 정기적으로 가. ${(()=>{const w=(fatePick(pr)||{}).win; return w&&ageNow(pr)>=19?((()=>{const d=new Date(), m=d.getMonth()+1, st=parseInt(FATE_MON[w.el]||'0',10); return w.y===d.getFullYear()&&st&&m>=st&&m<=(FATE_MON_END[w.el]||12);})()?`지금이 바로 그 창이야(<b>${w.y}년 ${FATE_MON[w.el]||''}</b>). 지금 그 자리에 다니고 있어야 만나.`:`창이 열릴 때 이미 그 자리에 다니고 있어야 만나.`):'창이 열릴 때 이미 그 자리에 다니고 있어야 만나.';})()}</li><li><b>타이밍 맞추기</b>. ${(()=>{const w=(fatePick(pr)||{}).win; return w&&FATE_MON[w.el]&&ageNow(pr)>=19?`창이 열리는 <b>${FATE_MON[w.el]}</b>엔 그 달 기운이 이 인연 쪽으로 기울어서, 약속을 평소보다 하나 더 잡아.`:'날을 고를 땐 15장 택일 날을 먼저 봐. 네 명식으로 고른 날이라서야.';})()} 포인트 색은 <b>${Lf.color}</b> 계열이야. 이 인연의 기운(${EL[fe].name})을 띠는 색이라서야.</li><li><b>말해 두기</b>, 주변에 ‘${EL[fe].kw[0]}${zwTags&&zwTags[0]&&zwTags[0]!==EL[fe].kw[0]?`·${zwTags[0]}`:`·${EL[fe].kw[1]||''}`} 느낌인 사람 있으면 소개해 줘’라고 구체적으로 말해 둬. 운명도 경로가 있어야 와.</li>
        ${(()=>{const U=unseong(pr);const t=U&&FATE_ACCEL_UNS[U.일지];
          return t?`<li><b>네 단계에 맞게 움직이기</b>, ${t} <span style="color:var(--muted)">(네 일지가 ‘${U.일지}’ 단계라 이 방식이 제일 잘 먹혀.)</span></li>`:'';})()}
      </ul><div class="mc-section">🔍 헷갈릴 때, 운명 vs 피해야 할 상대 구분법</div><p class="body sub">구분 기준은 딱 하나, <b>만나고 난 뒤의 나</b>야. 너는 지칠 때 먼저 <b>${BURN_FIRST[pr.dayEl]||'몸이 무거워져'}</b>(건강 장 🔋 ①). 운명(${EL[fe].name})의 사람을 만나고 온 주엔 이 신호가 <b>줄고</b>, 피해야 할 상대(${EL[ae].name})${wa_gwa(EL[ae].name)} 만나고 온 주엔 <b>늘어</b>. 세 번만 만나 보고 그 뒤 일주일 동안 이 신호를 세어 봐.</p><div class="mc-tip">💡 잘 지내는 법, ${P.tip}</div>`;
