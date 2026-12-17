@@ -62,7 +62,7 @@
 /* ============================================================
    사주 × 자미두수 운명 분석, 전부 로컬, 외부통신 없음
    ============================================================ */
-const BUILD='2026-12-17.2';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
+const BUILD='2026-12-17.3';   // 날짜=빌드일, .N=그날 배포 순번. 재배포마다 갱신 → 자동 새로고침 트리거
 /* 자동 업데이트: ①켜질 때 최신 BUILD 확인 → 다르면 캐시버스트 이동 ②탭이 다시 보일 때도 확인 → 읽던 중이면 강제 리로드 대신 배너
    (폰 브라우저는 옛 탭을 리로드 없이 복원하므로 ②가 없으면 며칠 전 버전이 계속 보임 — 오너 "어떤 건 배포됐고 어떤 건 안 됐던데" 원인) */
 (function(){try{
@@ -335,12 +335,28 @@ function partnerGenderWord(){
    오행 옷 색(개운색 관습)과 별→옷 스타일은 본문에 없는 정보라 뺐다. 아래 네 표는 PARTNER_EXTRA.height · EL_PERSONA.vibe ·
    EL_PERSONA.time · AVOID_DETAIL.why 를 영어 조각으로 옮긴 것 — 한국어 쪽 표를 고치면 여기도 같이 고친다. */
 const BUILD_EL={목:"upright posture",화:"expressive posture",토:"soft rounded build",금:"balanced build",수:"slender build"};
-/* 차림엔 long-sleeve 를 박는다 — 10-08 전수에서 뺐더니 반팔·노출 탈락 11건, 반팔 서빙 4셀(PHOTO_NEG 의 sleeveless 로는 못 막음) */
+/* 차림엔 long-sleeve 를 박는다 — 10-08 전수에서 뺐더니 반팔·노출 탈락 11건, 반팔 서빙 4셀(PHOTO_NEG 의 sleeveless 로는 못 막음).
+   ★2026-12-17 patch139: 그림엔 아래 WEAR_KIND(원래 소매가 긴 옷)가 「long-sleeve top」 자리에 들어간다 — 여기 첫 조각은 스타일 낱말의 출처 */
 const VIBE_EL={목:"neat sporty long-sleeve top, clear bright eyes",화:"trendy long-sleeve top, bright smile",
  토:"plain tidy long-sleeve top, relaxed warm expression",금:"minimal refined long-sleeve top, composed expression",수:"muted relaxed long-sleeve top, calm deep gaze"};
 const LIGHT_EL={목:"spring morning light",화:"summer late afternoon light",토:"afternoon light",금:"autumn evening light",수:"rainy day light"};
 const AVOID_LURE={목:"confident commanding presence",화:"dazzling charisma",토:"comforting steady presence",금:"polished decisive elegance",수:"deep mysterious aura"};
-const AVOID_WEAR="casual long-sleeve top";   /* 17장엔 차림 묘사가 없다 — 노출 규칙(PHOTO_NEG)용 중립 옷 */
+const AVOID_WEAR="casual long-sleeve top";   /* 17장엔 차림 묘사가 없다 — 스타일 낱말 casual 의 출처(옷은 WEAR_KIND.avoid) */
+/* ★옷 종류(2026-12-17 오너 「둘다」): 배포 뒤 그림 21장이 거의 다 회색·베이지 긴소매 티라 사용자마다 상대가 같은 사람처럼 보였다.
+   옷은 본문 정보가 아니므로(11-25 오너 「옷은 아무거나 입을 수 있는 건데」) 시드로 고른다 — 색·종류에 뜻 없음.
+   소매가 긴 옷만(10-08 반팔·노출 탈락). 스타일 낱말(neat sporty·casual …)은 그대로 앞에 둔다 — 서버 _WEAR_PREFIX 앵커.
+   ★139b(적대 검토 W1·W2·W4): 오행마다 본문 차림(16장 「첫인상·분위기」 EL_PERSONA.vibe)에 맞는 옷만 4종 — 목 깔끔·활동적 / 화 트렌디 / 토 수수·편안 /
+    금 미니멀 / 수 차분·은은. 피해 역할은 따로 4종(운명과 안 겹침). 셔츠·카디건은 뺐다(반팔·걷은 소매·목선) — 원래 소매가 긴 옷만. 후디도 뺐다(139c — 모자 쓴 그림을 검수가 못 막음).
+   조각은 WEAR_ALL 로 어휘 목록(export_prompt_vocab)에 들어간다. tools/prompt_len.py 가 같은 조립을 재현한다. */
+const WEAR_KIND={목:["navy track jacket","grey track jacket","white windbreaker","green fleece pullover"],
+ 화:["denim jacket","black bomber jacket","red knit sweater","camel coat"],
+ 토:["beige knit sweater","brown sweatshirt","cream fleece pullover","khaki quilted jacket"],
+ 금:["black turtleneck","navy blazer","grey wool coat","white turtleneck"],
+ 수:["grey knit sweater","navy sweatshirt","black knit sweater","dark green jacket"],
+ avoid:["black leather jacket","olive field jacket","burgundy sweatshirt","khaki trench coat"]};
+const wearStyle=v=>String(v||'').split(', ')[0].replace(/ long-sleeve top$/,'');
+const WEAR_ALL=Object.keys(VIBE_EL).flatMap(el=>WEAR_KIND[el].map(k=>wearStyle(VIBE_EL[el])+' '+k))
+  .concat(WEAR_KIND.avoid.map(k=>wearStyle(AVOID_WEAR)+' '+k));
 /* ★장면 — 본문의 「어디서」와 같은 자(2026-10-06). 운명=신궁(FATE_PLACE_BODY 와 같은 12칸), 피할 상대=상대 오행
    (EL_PERSONA.places[0]). 시간 미상(신궁 없음)은 운명도 오행 장면. 사람이 없는 장소 묘사만 쓴다 — 뒷사람 얼굴은 검수 치명. */
 const FATE_SCENE_BODY={
@@ -690,8 +706,9 @@ function personaSpec(elKey,role,pr,refY){
      운명 역할은 표정 낱말이 없으므로 그대로 둔다(결과가 안 바뀐다). */
   /* 본문 항목 → 조각: 체형(BUILD_EL) · 운명=첫인상·분위기(VIBE_EL: 차림+표정) / 피할 상대=중립 옷+왜 끌리나(AVOID_LURE) */
   /* ★표정은 한 곳에서만(2026-11-24): 부부궁 표정(본문 🖼 줄)이 있으면 VIBE_EL 은 차림만 */
-  const elWear=(role==='avoid') ? AVOID_WEAR+', '+(AVOID_LURE[elKey]||'')
-    : (look ? String(VIBE_EL[elKey]||'').split(', ')[0] : (VIBE_EL[elKey]||''));
+  const _wl=WEAR_KIND[role==='avoid'?'avoid':elKey]||WEAR_KIND.avoid, wk=_wl[Math.floor(seed/13)%_wl.length];   /* 옷 종류 — 오행 목록 안에서 시드로(patch139b) */
+  const elWear=(role==='avoid') ? wearStyle(AVOID_WEAR)+' '+wk+', '+(AVOID_LURE[elKey]||'')
+    : [wearStyle(VIBE_EL[elKey])+' '+wk].concat(look?[]:String(VIBE_EL[elKey]||'').split(', ').slice(1)).join(', ');
   /* ★운명: 머리 모양(SPOUSE_HAIR) — 16장 「한눈에 보기」 같은 줄. 차림 색은 뺐다(2026-11-25 오너 「옷은 아무거나 입을 수 있는 건데」) */
   const fHair=(role!=='avoid'&&sp)?((/ man$/.test(gw)?SPOUSE_HAIR_M:SPOUSE_HAIR_F)[sp]||''):'';
   const build=BUILD_EL[elKey]||'';
